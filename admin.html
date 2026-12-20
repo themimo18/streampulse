@@ -238,66 +238,16 @@ window.addEventListener("DOMContentLoaded", tmLoadAll);
     const sb = window.supabase.createClient("https://uwyljkxcfcqmteltjzxu.supabase.co", "sb_publishable_5E_ajIPbGSP0Kx9a_LJJXQ_xiG4Jahx");
 
     const ESPN_FEEDS = [
-  {
-    "sport": "football",
-    "league": "Champions League",
-    "url": "https://site.api.espn.com/apis/site/v2/sports/soccer/uefa.champions/scoreboard"
-  },
-  {
-    "sport": "football",
-    "league": "Premier League",
-    "url": "https://site.api.espn.com/apis/site/v2/sports/soccer/eng.1/scoreboard"
-  },
-  {
-    "sport": "football",
-    "league": "La Liga",
-    "url": "https://site.api.espn.com/apis/site/v2/sports/soccer/esp.1/scoreboard"
-  },
-  {
-    "sport": "basketball",
-    "league": "NBA",
-    "url": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard"
-  },
-  {
-    "sport": "american-football",
-    "league": "NFL",
-    "url": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard"
-  },
-  {
-    "sport": "fight",
-    "league": "UFC",
-    "url": "https://site.api.espn.com/apis/site/v2/sports/mma/ufc/scoreboard"
-  },
-  {
-    "sport": "football",
-    "league": "Europa League",
-    "url": "https://site.api.espn.com/apis/site/v2/sports/soccer/uefa.europa/scoreboard"
-  },
-  {
-    "sport": "football",
-    "league": "Conference League",
-    "url": "https://site.api.espn.com/apis/site/v2/sports/soccer/uefa.europa.conf/scoreboard"
-  },
-  {
-    "sport": "football",
-    "league": "Serie A",
-    "url": "https://site.api.espn.com/apis/site/v2/sports/soccer/ita.1/scoreboard"
-  },
-  {
-    "sport": "football",
-    "league": "Bundesliga",
-    "url": "https://site.api.espn.com/apis/site/v2/sports/soccer/ger.1/scoreboard"
-  },
-  {
-    "sport": "football",
-    "league": "Ligue 1",
-    "url": "https://site.api.espn.com/apis/site/v2/sports/soccer/fra.1/scoreboard"
-  },
-  {
-    "sport": "football",
-    "league": "Saudi Pro League",
-    "url": "https://site.api.espn.com/apis/site/v2/sports/soccer/ksa.1/scoreboard"
-  }
+  { sport: "basketball", league: "NBA", url: "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard" },
+  { sport: "american-football", league: "NFL", url: "https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard" },
+  { sport: "hockey", league: "NHL", url: "https://site.api.espn.com/apis/site/v2/sports/hockey/nhl/scoreboard" },
+  { sport: "football", league: "Champions League", url: "https://site.api.espn.com/apis/site/v2/sports/soccer/uefa.champions/scoreboard" },
+  { sport: "football", league: "Premier League", url: "https://site.api.espn.com/apis/site/v2/sports/soccer/eng.1/scoreboard" },
+  { sport: "football", league: "EFL Cup", url: "https://site.api.espn.com/apis/site/v2/sports/soccer/eng.league_cup/scoreboard" },
+  { sport: "football", league: "FA Cup", url: "https://site.api.espn.com/apis/site/v2/sports/soccer/eng.fa/scoreboard" },
+  { sport: "football", league: "La Liga", url: "https://site.api.espn.com/apis/site/v2/sports/soccer/esp.1/scoreboard" },
+  { sport: "fight", league: "UFC", url: "https://site.api.espn.com/apis/site/v2/sports/mma/ufc/scoreboard" },
+  { sport: "baseball", league: "MLB", url: "https://site.api.espn.com/apis/site/v2/sports/baseball/mlb/scoreboard" }
 ];
 
     function setStatus(msg) {
@@ -353,7 +303,12 @@ window.addEventListener("DOMContentLoaded", tmLoadAll);
         }
         const events = [...evMap.values()];
       for (const ev of events) {
-        const title = ev.shortName || ev.name;
+        const _cs = ev.competitions?.[0]?.competitors || [];
+        const _h = _cs.find(c => c.homeAway === "home") || _cs[0];
+        const _a = _cs.find(c => c.homeAway === "away") || _cs[1];
+        const _hn = _h?.team?.displayName || _h?.athlete?.displayName || "";
+        const _an = _a?.team?.displayName || _a?.athlete?.displayName || "";
+        const title = (_hn && _an) ? (_hn + " vs " + _an) : String(ev.name || "").replace(/\s+at\s+|\s+@\s+/gi, " vs ").trim();
         if (!title) continue;
         const d = new Date(ev.date);
         const ev0 = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();

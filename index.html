@@ -168,10 +168,13 @@
 </section>
 <script>
 function csJumpToSport(sport) {
-  const btns = Array.from(document.querySelectorAll("button, [data-sport], .tab-btn, .filter-btn"));
-  const match = btns.find(b => b.textContent && b.textContent.toLowerCase().includes(sport.toLowerCase()));
+  const s = String(sport || "").toLowerCase();
+  const alias = { nfl: "nfl", nba: "nba", nhl: "nhl", mlb: "mlb", soccer: "football", football: "football", mma: "ufc", ufc: "ufc", boxing: "ufc" };
+  const q = alias[s] || s;
+  const btns = Array.from(document.querySelectorAll("#sport-filters button, button, [data-sport]"));
+  const match = btns.find(b => b.textContent && b.textContent.toLowerCase().includes(q));
   if (match) match.click();
-  const target = document.querySelector("#matches, #matches-grid, .matches-grid, main");
+  const target = document.querySelector("#sport-filters, #content-list, main");
   if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 </script>
@@ -301,7 +304,8 @@ function csJumpToSport(sport) {
 
     const SPORT_LABELS = {
       all: "All Sports", football: "Football", basketball: "NBA",
-      "american-football": "NFL", fight: "UFC / Boxing", "motor-sports": "F1"
+      "american-football": "NFL", hockey: "NHL", fight: "UFC / Boxing",
+      baseball: "MLB", "motor-sports": "F1"
     };
 
     async function loadData() {
@@ -317,6 +321,14 @@ const CS_KEEP_MATCH = (m) => {
   if (/saudi|roshn|botola|arab|qatar|uae|egypt/i.test(lg + " " + tt)) return false;
   if (/football|soccer/.test(sp) && !/american/.test(sp)) {
     return /champions\s*league|\bucl\b|premier\s*league|\bepl\b|la\s*liga|laliga|fa\s*cup|carabao|efl\s*cup|\bmls\b|major\s*league\s*soccer/i.test(lg);
+  }
+  const mtM = String(m.match_time || "").match(/(\d{2})\/(\d{2})\/(\d{2,4})/);
+  if (mtM) {
+    const yy = mtM[3].length === 2 ? 2000 + +mtM[3] : +mtM[3];
+    const dMs = Date.UTC(yy, +mtM[2] - 1, +mtM[1]);
+    const now = new Date();
+    const today0 = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+    if (dMs < today0 - 86400000) return false;
   }
   return true;
 };
@@ -585,13 +597,64 @@ function csGetLeagueLogo(sport, league) {
   return CS_LEAGUE_LOGOS.football;
 }
 
+const CS_LIVE_TEAM_LOGOS = {};
+const CS_LIVE_ABBR_LOGOS = {};
+function csNormTeamKey(s) {
+  return String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+}
+(async function csLoadEspnTeamLogos() {
+  const KEY = "cs_official_logos_v2_" + new Date().toISOString().slice(0, 10);
+  try {
+    const cached = JSON.parse(localStorage.getItem(KEY) || "null");
+    if (cached && cached.names) {
+      Object.assign(CS_LIVE_TEAM_LOGOS, cached.names);
+      Object.assign(CS_LIVE_ABBR_LOGOS, cached.abbrs || {});
+      if (typeof render === "function") render();
+      return;
+    }
+  } catch (e) {}
+  const urls = [
+    "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams?limit=50",
+    "https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams?limit=50",
+    "https://site.api.espn.com/apis/site/v2/sports/hockey/nhl/teams?limit=50",
+    "https://site.api.espn.com/apis/site/v2/sports/soccer/eng.1/teams?limit=50",
+    "https://site.api.espn.com/apis/site/v2/sports/soccer/esp.1/teams?limit=50",
+    "https://site.api.espn.com/apis/site/v2/sports/soccer/uefa.champions/teams?limit=100",
+    "https://site.api.espn.com/apis/site/v2/sports/baseball/mlb/teams?limit=50"
+  ];
+  await Promise.all(urls.map(async u => {
+    try {
+      const r = await fetch(u);
+      const d = await r.json();
+      const teams = (d.sports?.[0]?.leagues?.[0]?.teams || []).map(x => x.team || x);
+      for (const t of teams) {
+        const logo = t.logos?.[0]?.href || t.logo;
+        if (!logo) continue;
+        [t.displayName, t.shortDisplayName, t.name, (t.location || "") + " " + (t.name || "")].forEach(n => {
+          const k = csNormTeamKey(n);
+          if (k && k.length > 2) CS_LIVE_TEAM_LOGOS[k] = logo;
+        });
+        const ak = csNormTeamKey(t.abbreviation);
+        if (ak && ak.length >= 2 && !CS_LIVE_ABBR_LOGOS[ak]) CS_LIVE_ABBR_LOGOS[ak] = logo;
+      }
+    } catch (e) {}
+  }));
+  try { localStorage.setItem(KEY, JSON.stringify({ names: CS_LIVE_TEAM_LOGOS, abbrs: CS_LIVE_ABBR_LOGOS })); } catch (e) {}
+  if (typeof render === "function") render();
+})();
+
 function csFindTeamLogo(teamName, fallback) {
-  const t = (teamName || "").trim().toLowerCase();
-  if (!t) return fallback;
-  if (CS_TEAM_LOGOS[t]) return CS_TEAM_LOGOS[t];
-  for (const key in CS_TEAM_LOGOS) {
-    if (key.length > 2 && t.includes(key)) return CS_TEAM_LOGOS[key];
+  const k = csNormTeamKey(teamName);
+  if (!k) return fallback;
+  if (CS_LIVE_TEAM_LOGOS[k]) return CS_LIVE_TEAM_LOGOS[k];
+  if (CS_TEAM_LOGOS[k]) return CS_TEAM_LOGOS[k];
+  for (const key in CS_LIVE_TEAM_LOGOS) {
+    if (key.length > 4 && (k.includes(key) || key.includes(k))) return CS_LIVE_TEAM_LOGOS[key];
   }
+  for (const key in CS_TEAM_LOGOS) {
+    if (key.length > 3 && k.includes(key)) return CS_TEAM_LOGOS[key];
+  }
+  if (CS_LIVE_ABBR_LOGOS[k]) return CS_LIVE_ABBR_LOGOS[k];
   return fallback;
 }
 
@@ -644,23 +707,23 @@ function csFormatDateTime(m) {
 
 function csBuildTitleWithLogos(m) {
   const fallback = csGetLeagueLogo(m.sport, m.league);
-  const title = m.title || "";
-  const parts = title.split(/s+(?:vs.?|@)s+/i);
+  const escT = s => String(s || "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const raw = String(m.title || "").replace(/\s+@\s+/g, " vs ").trim();
+  const parts = raw.split(/\s+(?:vs\.?|@)\s+/i).map(x => x.trim()).filter(Boolean);
   if (parts.length === 2) {
     const logo1 = csFindTeamLogo(parts[0], fallback);
     const logo2 = csFindTeamLogo(parts[1], fallback);
-    const sep = title.includes("@") ? "@" : "vs";
-    return '<div class="flex items-center gap-2 flex-wrap">' +
-      '<img src="' + logo1 + '" class="w-6 h-6 object-contain rounded bg-slate-800/80 p-0.5" loading="lazy" />' +
-      '<span>' + parts[0] + '</span>' +
-      '<span class="text-slate-500 text-xs font-semibold">' + sep + '</span>' +
-      '<img src="' + logo2 + '" class="w-6 h-6 object-contain rounded bg-slate-800/80 p-0.5" loading="lazy" />' +
-      '<span>' + parts[1] + '</span>' +
+    return '<div data-cs-logo-done="1" class="flex items-center gap-2 flex-wrap">' +
+      '<img src="' + logo1 + '" onerror="this.src=\'' + fallback + '\'" class="w-6 h-6 object-contain rounded bg-slate-800/80 p-0.5 shrink-0" loading="lazy" />' +
+      '<span>' + escT(parts[0]) + '</span>' +
+      '<span class="px-1.5 py-0.5 rounded bg-fuchsia-500/20 text-fuchsia-400 text-[11px] font-extrabold tracking-wider">VS</span>' +
+      '<img src="' + logo2 + '" onerror="this.src=\'' + fallback + '\'" class="w-6 h-6 object-contain rounded bg-slate-800/80 p-0.5 shrink-0" loading="lazy" />' +
+      '<span>' + escT(parts[1]) + '</span>' +
     '</div>';
   }
-  return '<div class="flex items-center gap-2">' +
-    '<img src="' + fallback + '" class="w-6 h-6 object-contain rounded bg-slate-800/80 p-0.5" loading="lazy" />' +
-    '<span>' + title + '</span>' +
+  return '<div data-cs-logo-done="1" class="flex items-center gap-2">' +
+    '<img src="' + fallback + '" class="w-6 h-6 object-contain rounded bg-slate-800/80 p-0.5 shrink-0" loading="lazy" />' +
+    '<span>' + escT(raw) + '</span>' +
   '</div>';
 }
 
