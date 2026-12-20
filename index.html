@@ -309,7 +309,18 @@ function csJumpToSport(sport) {
         sb.from("us_matches").select("*").order("is_live", { ascending: false }).order("id", { ascending: false }),
         sb.from("us_channels").select("*").order("id", { ascending: true })
       ]);
-      MATCHES = mRes.data || [];
+      /*CS_LEAGUE_FILTER*/
+const CS_KEEP_MATCH = (m) => {
+  const sp = String(m.sport || m.category || "").toLowerCase();
+  const lg = String(m.league || m.competition || "").toLowerCase();
+  const tt = String(m.title || m.name || "").toLowerCase();
+  if (/saudi|roshn|botola|arab|qatar|uae|egypt/i.test(lg + " " + tt)) return false;
+  if (/football|soccer/.test(sp) && !/american/.test(sp)) {
+    return /champions\s*league|\bucl\b|premier\s*league|\bepl\b|la\s*liga|laliga|fa\s*cup|carabao|efl\s*cup|\bmls\b|major\s*league\s*soccer/i.test(lg);
+  }
+  return true;
+};
+      MATCHES = (mRes.data || []).filter(CS_KEEP_MATCH);
       CHANNELS = cRes.data || [];
       render();
     }

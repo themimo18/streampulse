@@ -191,6 +191,18 @@
   })
   .then(r => r.ok ? r.json() : [])
   .then(rows => {
+    /*CS_LEAGUE_FILTER*/
+const CS_KEEP_MATCH = (m) => {
+  const sp = String(m.sport || m.category || "").toLowerCase();
+  const lg = String(m.league || m.competition || "").toLowerCase();
+  const tt = String(m.title || m.name || "").toLowerCase();
+  if (/saudi|roshn|botola|arab|qatar|uae|egypt/i.test(lg + " " + tt)) return false;
+  if (/football|soccer/.test(sp) && !/american/.test(sp)) {
+    return /champions\s*league|\bucl\b|premier\s*league|\bepl\b|la\s*liga|laliga|fa\s*cup|carabao|efl\s*cup|\bmls\b|major\s*league\s*soccer/i.test(lg);
+  }
+  return true;
+};
+    rows = Array.isArray(rows) ? rows.filter(CS_KEEP_MATCH) : [];
     if (!Array.isArray(rows) || !rows.length) {
       box.innerHTML = '<div class="empty">Live matches update automatically before kick-off. <a href="/#schedule" style="color:#f472b6;text-decoration:underline;">Open Full Schedule &rarr;</a></div>';
       return;
