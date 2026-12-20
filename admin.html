@@ -349,8 +349,13 @@ window.addEventListener("DOMContentLoaded", tmLoadAll);
 }
 
 async function loadAll() {
-      const { data: _rawMs } = await sb.from("us_matches").select("*").order("id", { ascending: false });
-  window.ADMIN_MATCHES = _rawMs || [];
+  if (typeof adminSyncEndedCache === "function") await adminSyncEndedCache();
+  const { data: _rawMs } = await sb.from("us_matches").select("*").order("id", { ascending: false });
+  const allRows = _rawMs || [];
+  if (typeof adminAutoCleanOldDb === "function") await adminAutoCleanOldDb(allRows);
+  const activeRows = typeof adminRemoveEnded === "function" ? adminRemoveEnded(allRows) : allRows;
+  window.ADMIN_MATCHES = activeRows;
+  window.ADMIN_ENDED_COUNT = allRows.length - activeRows.length;
   adminRenderSportFilters(window.ADMIN_MATCHES);
   const ms = adminFilterMatches(window.ADMIN_MATCHES);
       document.getElementById("matches-list").innerHTML = (ms || []).length ? (ms || []).map(m => `
@@ -417,22 +422,111 @@ async function loadAll() {
 <!-- ADMIN_FILTER_HELPER -->
 <script>
 window.adminSportFilter = "all";
+window.ADMIN_ENDED_KEYS = new Set();
+window.ADMIN_ENDED_FETCHED_AT = 0;
+window.ADMIN_ENDED_COUNT = 0;
+
+function adminNormTitle(s) {
+  return String(s || "")
+    .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .replace(/\s+@\s+|\s+at\s+|\s+vs\.?\s+|\s+v\s+/gi, " VS ")
+    .replace(/[^a-zA-Z0-9 ]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim().toUpperCase();
+}
+
+function adminParseGmtTs(mt) {
+  const m = String(mt || "").trim().match(/(\d{2})\/(\d{2})\/(\d{2,4})\s+(\d{2}):(\d{2})/);
+  if (!m) return null;
+  const yy = m[3].length === 2 ? 2000 + +m[3] : +m[3];
+  return Date.UTC(yy, +m[2] - 1, +m[1], +m[4], +m[5]);
+}
+
+async function adminSyncEndedCache(force) {
+  if (!force && Date.now() - window.ADMIN_ENDED_FETCHED_AT < 180000 && window.ADMIN_ENDED_KEYS.size) return;
+  const now = new Date();
+  const today0 = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+  const fmt = ms => {
+    const d = new Date(ms);
+    return d.getUTCFullYear() + String(d.getUTCMonth() + 1).padStart(2, "0") + String(d.getUTCDate()).padStart(2, "0");
+  };
+  const days = [fmt(today0 - 86400000), fmt(today0)];
+  const feeds = (typeof ESPN_FEEDS !== "undefined" ? ESPN_FEEDS : []).map(f => f.url);
+  const ended = new Set();
+  await Promise.allSettled(feeds.flatMap(u => days.map(async d => {
+    try {
+      const r = await fetch(u + (u.includes("?") ? "&" : "?") + "dates=" + d);
+      if (!r.ok) return;
+      const data = await r.json();
+      (data.events || []).forEach(ev => {
+        const comp = ev.competitions?.[0];
+        const st = ev.status?.type || comp?.status?.type || {};
+        if (!st.completed && st.state !== "post") return;
+        const cs = comp?.competitors || [];
+        const h = cs.find(c => c.homeAway === "home") || cs[0];
+        const a = cs.find(c => c.homeAway === "away") || cs[1];
+        const hn = h?.team?.displayName || h?.athlete?.displayName || "";
+        const an = a?.team?.displayName || a?.athlete?.displayName || "";
+        if (hn && an) {
+          ended.add(adminNormTitle(hn + " VS " + an));
+          ended.add(adminNormTitle(an + " VS " + hn));
+        }
+        if (ev.name) ended.add(adminNormTitle(ev.name));
+      });
+    } catch (e) {}
+  })));
+  window.ADMIN_ENDED_KEYS = ended;
+  window.ADMIN_ENDED_FETCHED_AT = Date.now();
+}
+
+async function adminAutoCleanOldDb(rows) {
+  const now = new Date();
+  const cutoff = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()) - 86400000;
+  const oldIds = rows.filter(m => {
+    const ts = adminParseGmtTs(m.match_time);
+    return ts !== null && ts < cutoff;
+  }).map(m => m.id);
+  if (oldIds.length && typeof sb !== "undefined") {
+    await sb.from("us_matches").delete().in("id", oldIds);
+  }
+}
+
+function adminIsEnded(m) {
+  const key = adminNormTitle(m.title);
+  if (key && window.ADMIN_ENDED_KEYS.has(key)) return true;
+  const ts = adminParseGmtTs(m.match_time);
+  if (ts === null) return false;
+  const sp = String(m.sport || "").toLowerCase();
+  const maxDurMs = sp === "football" ? (2.5 * 3600000) : (3.5 * 3600000);
+  return (Date.now() - ts) > maxDurMs;
+}
+
+function adminRemoveEnded(rows) {
+  const active = rows.filter(m => !adminIsEnded(m));
+  active.sort((a, b) => {
+    if (a.is_live && !b.is_live) return -1;
+    if (!a.is_live && b.is_live) return 1;
+    const ta = adminParseGmtTs(a.match_time) || 9e15;
+    const tb = adminParseGmtTs(b.match_time) || 9e15;
+    return ta - tb;
+  });
+  return active;
+}
 
 function adminFormatDateTime(mt) {
   let s = String(mt || "TBA").trim();
   s = s.replace(/^(\d{4})-(\d{2})-(\d{2})/, "$3/$2/$1");
   s = s.replace(/^(\d{2})\/(\d{2})\/(\d{2})(?=\s|$)/, "$1/$2/20$3");
   if (s !== "TBA" && !s.toUpperCase().includes("GMT")) s += " GMT";
-  const m = s.match(/^(\d{2})\/(\d{2})\/(\d{4})\s+(\d{2}):(\d{2})/);
-  if (m) {
-    const ts = Date.UTC(+m[3], +m[2] - 1, +m[1], +m[4], +m[5]);
+  const ts = adminParseGmtTs(s);
+  if (ts !== null) {
     const diffMin = Math.round((ts - Date.now()) / 60000);
     if (diffMin > 0 && diffMin <= 1440) {
       const h = Math.floor(diffMin / 60);
       const min = diffMin % 60;
       s += " • ⏳ in " + (h ? h + "h " : "") + min + "m";
-    } else if (diffMin <= 0 && diffMin >= -120) {
-      s += " • 🔴 Started";
+    } else if (diffMin <= 0 && diffMin >= -210) {
+      s += " • 🔴 LIVE NOW";
     }
   }
   return s;
@@ -448,13 +542,13 @@ function adminStartGmtClock() {
   container.parentNode.insertBefore(clock, filters || container);
   const tick = () => {
     const now = new Date();
-    const dd = String(now.getUTCDate()).padStart(2, "0");
-    const mm = String(now.getUTCMonth() + 1).padStart(2, "0");
-    const yyyy = now.getUTCFullYear();
-    const hh = String(now.getUTCHours()).padStart(2, "0");
-    const mi = String(now.getUTCMinutes()).padStart(2, "0");
-    const ss = String(now.getUTCSeconds()).padStart(2, "0");
-    clock.innerHTML = '<span>🕒 Current GMT Time</span><span class="font-mono text-white">' + dd + '/' + mm + '/' + yyyy + ' ' + hh + ':' + mi + ':' + ss + ' GMT</span>';
+    const p2 = n => String(n).padStart(2, "0");
+    const endedBadge = window.ADMIN_ENDED_COUNT
+      ? '<span class="ml-2 px-2 py-0.5 rounded bg-slate-800 text-slate-400 text-[11px]">🧹 ' + window.ADMIN_ENDED_COUNT + ' ended hidden</span>'
+      : "";
+    clock.innerHTML = '<span>🕒 Current GMT Time' + endedBadge + '</span><span class="font-mono text-white">' +
+      p2(now.getUTCDate()) + '/' + p2(now.getUTCMonth() + 1) + '/' + now.getUTCFullYear() + ' ' +
+      p2(now.getUTCHours()) + ':' + p2(now.getUTCMinutes()) + ':' + p2(now.getUTCSeconds()) + ' GMT</span>';
   };
   tick();
   setInterval(tick, 1000);
@@ -467,7 +561,7 @@ function adminGetCategory(m) {
   if (txt.includes("nba") || txt.includes("basketball")) return "nba";
   if (txt.includes("nhl") || txt.includes("hockey")) return "nhl";
   if (txt.includes("mlb") || txt.includes("baseball")) return "mlb";
-  if (txt.includes("soccer") || txt.includes("football") || txt.includes("premier") || txt.includes("liga") || txt.includes("champions") || txt.includes("serie") || txt.includes("bundesliga") || txt.includes("ligue")) return "soccer";
+  if (txt.includes("soccer") || txt.includes("football") || txt.includes("premier") || txt.includes("liga") || txt.includes("champions") || txt.includes("efl") || txt.includes("fa cup")) return "soccer";
   return "other";
 }
 
@@ -498,7 +592,7 @@ function adminRenderSportFilters(list) {
     if (counts[c] !== undefined) counts[c]++;
   });
   const cats = [
-    { id: "all", label: "All" },
+    { id: "all", label: "All Active" },
     { id: "soccer", label: "⚽ Soccer" },
     { id: "nba", label: "🏀 NBA" },
     { id: "nfl", label: "🏈 NFL" },
@@ -514,22 +608,21 @@ function adminRenderSportFilters(list) {
   }).join("");
 }
 
+setInterval(() => {
+  if (typeof loadAll === "function") loadAll();
+}, 5 * 60 * 1000);
+
 window.addEventListener("DOMContentLoaded", () => {
   adminStartGmtClock();
   document.querySelectorAll("div, section").forEach(el => {
     if (
-      el.isConnected &&
-      el.textContent &&
+      el.isConnected && el.textContent &&
       el.textContent.includes("Today's Matches (Auto-Fetch)") &&
       !el.textContent.includes("STREAMPULSE ADMIN") &&
       !el.querySelector("#matches-list")
     ) {
       let target = el;
-      while (
-        target.parentElement &&
-        target.parentElement.tagName !== "BODY" &&
-        !target.parentElement.textContent.includes("STREAMPULSE ADMIN")
-      ) {
+      while (target.parentElement && target.parentElement.tagName !== "BODY" && !target.parentElement.textContent.includes("STREAMPULSE ADMIN")) {
         target = target.parentElement;
       }
       target.remove();
