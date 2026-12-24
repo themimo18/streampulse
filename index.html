@@ -114,6 +114,92 @@
   100% { transform: translateX(100%); }
 }
 
+
+/* CS_NEWS_CSS_START */
+#cs-news-section {
+  margin-top: 28px;
+  margin-bottom: 24px;
+  padding: 20px;
+  border-radius: 18px;
+  background: linear-gradient(180deg, rgba(15, 23, 42, 0.92), rgba(11, 15, 25, 0.96));
+  border: 1px solid rgba(157, 0, 255, 0.35);
+  box-shadow: 0 0 28px rgba(157, 0, 255, 0.12);
+}
+.cs-news-tab {
+  padding: 6px 13px;
+  border-radius: 9999px;
+  font-size: 12px;
+  font-weight: 700;
+  background: #1e293b;
+  color: #cbd5e1;
+  border: 1px solid rgba(148, 163, 184, 0.15);
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+.cs-news-tab:hover { background: #334155; color: #fff; }
+.cs-news-tab.active {
+  background: linear-gradient(90deg, #9D00FF, #d946ef);
+  color: #fff;
+  border-color: transparent;
+  box-shadow: 0 0 14px rgba(157, 0, 255, 0.55);
+}
+.cs-news-card {
+  display: flex;
+  flex-direction: column;
+  border-radius: 14px;
+  overflow: hidden;
+  background: rgba(15, 23, 42, 0.95);
+  border: 1px solid rgba(51, 65, 85, 0.75);
+  cursor: pointer;
+  transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+.cs-news-card:hover {
+  transform: translateY(-3px);
+  border-color: #9D00FF;
+  box-shadow: 0 10px 26px rgba(157, 0, 255, 0.22);
+}
+.cs-news-img-wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: #0f172a;
+  overflow: hidden;
+}
+.cs-news-img-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.25s ease;
+}
+.cs-news-card:hover .cs-news-img-wrap img { transform: scale(1.04); }
+.cs-news-badge {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  padding: 3px 9px;
+  border-radius: 9999px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  background: rgba(11, 15, 25, 0.85);
+  color: #e879f9;
+  border: 1px solid rgba(157, 0, 255, 0.65);
+  backdrop-filter: blur(6px);
+}
+#cs-news-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(3, 7, 18, 0.82);
+  backdrop-filter: blur(8px);
+}
+#cs-news-modal.open { display: flex; }
+/* CS_NEWS_CSS_END */
 </style>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link rel="icon" type="image/svg+xml" href="favicon.svg?v=2" />
@@ -324,6 +410,195 @@ function csJumpToSport(sport) {
     <div id="content-list" class="grid grid-cols-1 md:grid-cols-2 gap-3">
       <p class="text-slate-400 text-sm col-span-full text-center py-8">Loading live matches...</p>
     </div>
+<!-- CS_NEWS_SECTION_START -->
+<section id="cs-news-section" aria-label="Latest Sports News">
+  <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;">
+    <div style="display:flex;align-items:center;gap:10px;">
+      <span style="display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,#9D00FF,#ec4899);font-size:16px;box-shadow:0 0 14px rgba(157,0,255,0.5);">📰</span>
+      <div>
+        <h2 style="margin:0;font-size:18px;font-weight:900;color:#fff;letter-spacing:-0.01em;">BREAKING <span style="color:#d946ef;">SPORTS NEWS</span></h2>
+        <p style="margin:0;font-size:11px;color:#94a3b8;">Live headlines across UFC, NBA, NFL, Football, NHL, NCAA &amp; Tennis</p>
+      </div>
+    </div>
+    <button onclick="csLoadNews(true)" style="padding:6px 12px;border-radius:9999px;background:#1e293b;color:#e2e8f0;border:1px solid rgba(157,0,255,0.45);font-size:11px;font-weight:700;cursor:pointer;">🔄 Refresh News</button>
+  </div>
+
+  <div id="cs-news-tabs" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px;">
+    <button class="cs-news-tab active" data-news-cat="all" onclick="csSetNewsCat('all')">🔥 All News</button>
+    <button class="cs-news-tab" data-news-cat="ufc" onclick="csSetNewsCat('ufc')">🥊 UFC News</button>
+    <button class="cs-news-tab" data-news-cat="nba" onclick="csSetNewsCat('nba')">🏀 NBA News</button>
+    <button class="cs-news-tab" data-news-cat="nfl" onclick="csSetNewsCat('nfl')">🏈 NFL News</button>
+    <button class="cs-news-tab" data-news-cat="football" onclick="csSetNewsCat('football')">⚽ Football &amp; MLS</button>
+    <button class="cs-news-tab" data-news-cat="nhl" onclick="csSetNewsCat('nhl')">🏒 NHL News</button>
+    <button class="cs-news-tab" data-news-cat="ncaa" onclick="csSetNewsCat('ncaa')">🎓 NCAA News</button>
+    <button class="cs-news-tab" data-news-cat="tennis" onclick="csSetNewsCat('tennis')">🎾 Tennis News</button>
+  </div>
+
+  <div id="cs-news-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+    <p class="text-slate-400 text-xs col-span-full text-center py-8">Loading latest sports news...</p>
+  </div>
+</section>
+
+<div id="cs-news-modal" onclick="if(event.target===this) csCloseNewsModal()">
+  <div style="width:100%;max-width:620px;max-height:90vh;overflow-y:auto;border-radius:18px;background:#0f172a;border:1.5px solid #9D00FF;box-shadow:0 0 36px rgba(157,0,255,0.4);">
+    <div style="position:relative;">
+      <img id="cs-nm-img" src="" alt="" style="width:100%;max-height:300px;object-fit:cover;display:block;background:#020617;" />
+      <button onclick="csCloseNewsModal()" style="position:absolute;top:12px;right:12px;width:34px;height:34px;border-radius:9999px;border:none;background:rgba(2,6,23,0.85);color:#fff;font-size:16px;font-weight:800;cursor:pointer;">✕</button>
+      <span id="cs-nm-badge" class="cs-news-badge"></span>
+    </div>
+    <div style="padding:18px 20px;">
+      <div id="cs-nm-time" style="font-size:11px;color:#94a3b8;margin-bottom:6px;"></div>
+      <h3 id="cs-nm-title" style="margin:0 0 10px;font-size:19px;font-weight:800;color:#fff;line-height:1.35;"></h3>
+      <p id="cs-nm-desc" style="margin:0 0 18px;font-size:14px;color:#cbd5e1;line-height:1.6;"></p>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+        <button onclick="csCloseNewsModal()" style="padding:8px 16px;border-radius:10px;background:#1e293b;color:#cbd5e1;border:none;font-size:12px;font-weight:700;cursor:pointer;">Close</button>
+        <a id="cs-nm-link" href="#" target="_blank" rel="noopener noreferrer" style="padding:9px 18px;border-radius:10px;background:linear-gradient(90deg,#9D00FF,#ec4899);color:#fff;text-decoration:none;font-size:12px;font-weight:800;box-shadow:0 0 14px rgba(157,0,255,0.5);">Read Full Story ↗</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  const NEWS_FEEDS = [
+    { cat: "ufc", label: "UFC", url: "https://site.api.espn.com/apis/site/v2/sports/mma/ufc/news?limit=9" },
+    { cat: "nba", label: "NBA", url: "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/news?limit=9" },
+    { cat: "nfl", label: "NFL", url: "https://site.api.espn.com/apis/site/v2/sports/football/nfl/news?limit=9" },
+    { cat: "football", label: "Premier League", url: "https://site.api.espn.com/apis/site/v2/sports/soccer/eng.1/news?limit=6" },
+    { cat: "football", label: "UCL", url: "https://site.api.espn.com/apis/site/v2/sports/soccer/uefa.champions/news?limit=5" },
+    { cat: "football", label: "MLS", url: "https://site.api.espn.com/apis/site/v2/sports/soccer/usa.1/news?limit=5" },
+    { cat: "nhl", label: "NHL", url: "https://site.api.espn.com/apis/site/v2/sports/hockey/nhl/news?limit=9" },
+    { cat: "ncaa", label: "NCAAF", url: "https://site.api.espn.com/apis/site/v2/sports/football/college-football/news?limit=6" },
+    { cat: "ncaa", label: "NCAAB", url: "https://site.api.espn.com/apis/site/v2/sports/basketball/mens-college-basketball/news?limit=6" },
+    { cat: "tennis", label: "Tennis", url: "https://site.api.espn.com/apis/site/v2/sports/tennis/news?limit=9" }
+  ];
+
+  const CACHE_KEY = "cs_sports_news_v1";
+  const CACHE_TTL = 10 * 60 * 1000;
+  let ALL_NEWS = [];
+  let CUR_CAT = "all";
+
+  function escN(s) {
+    return String(s || "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  }
+
+  function timeAgo(iso) {
+    const ts = Date.parse(iso);
+    if (!ts) return "Just now";
+    const mins = Math.max(1, Math.floor((Date.now() - ts) / 60000));
+    if (mins < 60) return mins + "m ago";
+    const hrs = Math.floor(mins / 60);
+    if (hrs < 24) return hrs + "h ago";
+    return Math.floor(hrs / 24) + "d ago";
+  }
+
+  function renderNews() {
+    const grid = document.getElementById("cs-news-grid");
+    if (!grid) return;
+    document.querySelectorAll("#cs-news-tabs .cs-news-tab").forEach(b => {
+      b.classList.toggle("active", b.dataset.newsCat === CUR_CAT);
+    });
+    const list = (CUR_CAT === "all" ? ALL_NEWS : ALL_NEWS.filter(a => a.cat === CUR_CAT)).slice(0, CUR_CAT === "all" ? 12 : 9);
+    if (!list.length) {
+      grid.innerHTML = '<p class="text-slate-400 text-xs col-span-full text-center py-8">No news found right now for this category.</p>';
+      return;
+    }
+    grid.innerHTML = list.map((a) => {
+      const idx = ALL_NEWS.indexOf(a);
+      const fallbackImg = "data:image/svg+xml;utf8," + encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 640 360'><rect width='640' height='360' fill='#0f172a'/><text x='320' y='190' text-anchor='middle' fill='#9D00FF' font-family='Arial' font-weight='900' font-size='36'>CRACKSTREAM NEWS</text></svg>");
+      const img = a.img || fallbackImg;
+      return '<article class="cs-news-card" onclick="csOpenNewsModal(' + idx + ')">' +
+        '<div class="cs-news-img-wrap">' +
+          '<img src="' + escN(img) + '" onerror="this.src='' + fallbackImg + ''" loading="lazy" alt="" />' +
+          '<span class="cs-news-badge">' + escN(a.label) + '</span>' +
+        '</div>' +
+        '<div style="padding:12px 14px;display:flex;flex-direction:column;gap:6px;flex:1;">' +
+          '<div style="font-size:11px;color:#94a3b8;font-weight:600;">🕒 ' + escN(timeAgo(a.published)) + '</div>' +
+          '<h3 style="margin:0;font-size:14px;font-weight:800;color:#f8fafc;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">' + escN(a.headline) + '</h3>' +
+          '<p style="margin:0;font-size:12px;color:#94a3b8;line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">' + escN(a.description) + '</p>' +
+        '</div>' +
+      '</article>';
+    }).join("");
+  }
+
+  window.csSetNewsCat = function (cat) {
+    CUR_CAT = cat;
+    renderNews();
+  };
+
+  window.csOpenNewsModal = function (idx) {
+    const a = ALL_NEWS[idx];
+    if (!a) return;
+    const modal = document.getElementById("cs-news-modal");
+    const imgEl = document.getElementById("cs-nm-img");
+    if (a.img) { imgEl.src = a.img; imgEl.style.display = "block"; } else { imgEl.style.display = "none"; }
+    document.getElementById("cs-nm-badge").textContent = a.label;
+    document.getElementById("cs-nm-time").textContent = "Published " + timeAgo(a.published);
+    document.getElementById("cs-nm-title").textContent = a.headline;
+    document.getElementById("cs-nm-desc").textContent = a.description || "Click below to read the complete article.";
+    const linkEl = document.getElementById("cs-nm-link");
+    if (a.url) { linkEl.href = a.url; linkEl.style.display = "inline-block"; } else { linkEl.style.display = "none"; }
+    modal.classList.add("open");
+  };
+
+  window.csCloseNewsModal = function () {
+    const modal = document.getElementById("cs-news-modal");
+    if (modal) modal.classList.remove("open");
+  };
+
+  window.csLoadNews = async function (force) {
+    const grid = document.getElementById("cs-news-grid");
+    if (!force) {
+      try {
+        const cached = JSON.parse(localStorage.getItem(CACHE_KEY) || "null");
+        if (cached && cached.ts && (Date.now() - cached.ts < CACHE_TTL) && Array.isArray(cached.items) && cached.items.length) {
+          ALL_NEWS = cached.items;
+          renderNews();
+          return;
+        }
+      } catch (e) {}
+    }
+    if (grid) grid.innerHTML = '<p class="text-slate-400 text-xs col-span-full text-center py-8">Fetching live sports headlines...</p>';
+
+    const collected = [];
+    const seen = new Set();
+    await Promise.allSettled(NEWS_FEEDS.map(async f => {
+      try {
+        const r = await fetch(f.url);
+        if (!r.ok) return;
+        const d = await r.json();
+        (d.articles || []).forEach(art => {
+          const headline = String(art.headline || "").trim();
+          if (!headline) return;
+          const key = headline.toLowerCase();
+          if (seen.has(key)) return;
+          seen.add(key);
+          collected.push({
+            cat: f.cat,
+            label: f.label,
+            headline,
+            description: String(art.description || "").trim(),
+            published: art.published || art.lastModified || "",
+            ts: Date.parse(art.published || art.lastModified || "") || 0,
+            img: art.images?.[0]?.url || "",
+            url: art.links?.web?.href || ""
+          });
+        });
+      } catch (e) {}
+    }));
+
+    collected.sort((a, b) => b.ts - a.ts);
+    ALL_NEWS = collected;
+    try { localStorage.setItem(CACHE_KEY, JSON.stringify({ ts: Date.now(), items: ALL_NEWS })); } catch (e) {}
+    renderNews();
+  };
+
+  document.addEventListener("keydown", e => { if (e.key === "Escape") window.csCloseNewsModal(); });
+  window.addEventListener("DOMContentLoaded", () => window.csLoadNews(false));
+})();
+</script>
+<!-- CS_NEWS_SECTION_END -->
+
 
   
     <!-- SEO Content Section -->
