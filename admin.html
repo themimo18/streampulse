@@ -120,6 +120,8 @@
       { sport: "tennis", league: "ATP Tennis", url: "https://site.api.espn.com/apis/site/v2/sports/tennis/atp/scoreboard", isTennis: true },
       { sport: "tennis", league: "WTA Tennis", url: "https://site.api.espn.com/apis/site/v2/sports/tennis/wta/scoreboard", isTennis: true },
       { sport: "fight", league: "UFC", url: "https://site.api.espn.com/apis/site/v2/sports/mma/ufc/scoreboard" },
+      { sport: "ncaa", league: "NCAAF", url: "https://site.api.espn.com/apis/site/v2/sports/football/college-football/scoreboard" },
+      { sport: "ncaa", league: "NCAAB", url: "https://site.api.espn.com/apis/site/v2/sports/basketball/mens-college-basketball/scoreboard" },
       { sport: "baseball", league: "MLB", url: "https://site.api.espn.com/apis/site/v2/sports/baseball/mlb/scoreboard" }
     ];
 
@@ -130,6 +132,7 @@
       mlb: "https://a.espncdn.com/i/teamlogos/leagues/500/mlb.png",
       ufc: "https://a.espncdn.com/i/teamlogos/leagues/500/ufc.png",
       mls: "https://a.espncdn.com/i/teamlogos/leagues/500/mls.png",
+      ncaa: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><circle cx='32' cy='32' r='29' fill='%230066cc' stroke='%239D00FF' stroke-width='4'/><text x='32' y='38' text-anchor='middle' font-family='Arial,sans-serif' font-weight='900' font-size='17' fill='%23ffffff'>NCAA</text></svg>",
       premier: "https://a.espncdn.com/i/leaguelogos/soccer/500/23.png",
       laliga: "https://a.espncdn.com/i/leaguelogos/soccer/500/15.png",
       ucl: "https://a.espncdn.com/i/leaguelogos/soccer/500/2.png",
@@ -145,7 +148,9 @@
       "https://site.api.espn.com/apis/site/v2/sports/soccer/esp.1/teams?limit=50",
       "https://site.api.espn.com/apis/site/v2/sports/soccer/uefa.champions/teams?limit=100",
       "https://site.api.espn.com/apis/site/v2/sports/soccer/usa.1/teams?limit=50",
-      "https://site.api.espn.com/apis/site/v2/sports/baseball/mlb/teams?limit=50"
+      "https://site.api.espn.com/apis/site/v2/sports/baseball/mlb/teams?limit=50",
+      "https://site.api.espn.com/apis/site/v2/sports/football/college-football/teams?limit=400",
+      "https://site.api.espn.com/apis/site/v2/sports/basketball/mens-college-basketball/teams?limit=400"
     ];
 
     window.ADMIN_ALL_ROWS = [];
@@ -200,6 +205,7 @@
     function getLeagueLogo(sport, league) {
       const txt = (String(sport || "") + " " + String(league || "")).toLowerCase();
       if (txt.includes("tennis") || txt.includes("atp") || txt.includes("wta")) return LEAGUE_LOGOS.tennis;
+      if (txt.includes("ncaa")) return LEAGUE_LOGOS.ncaa;
       if (txt.includes("mls")) return LEAGUE_LOGOS.mls;
       if (txt.includes("nba") || txt.includes("basketball")) return LEAGUE_LOGOS.nba;
       if (txt.includes("nfl") || txt.includes("american-football")) return LEAGUE_LOGOS.nfl;
@@ -245,7 +251,7 @@
     }
 
     async function loadTeamLogos() {
-      const CACHE_KEY = "cs_admin_logos_v2_" + new Date().toISOString().slice(0, 10);
+      const CACHE_KEY = "cs_admin_logos_v3_" + new Date().toISOString().slice(0, 10);
       try {
         const cached = JSON.parse(localStorage.getItem(CACHE_KEY) || "null");
         if (cached && cached.names && Object.keys(cached.names).length > 20) {
@@ -459,6 +465,7 @@
     function adminGetCategory(m) {
       const txt = (String(m.sport || "") + " " + String(m.league || "")).toLowerCase();
       if (txt.includes("tennis") || txt.includes("atp") || txt.includes("wta")) return "tennis";
+      if (txt.includes("ncaa")) return "ncaa";
       if (txt.includes("mls") || txt.includes("major league soccer")) return "mls";
       if (txt.includes("ufc") || txt.includes("mma") || txt.includes("fight") || txt.includes("boxing")) return "ufc";
       if (txt.includes("nfl") || txt.includes("american-football")) return "nfl";
@@ -544,7 +551,7 @@
       }
 
       const dayRows = getRowsForDay(window.adminDayFilter);
-      const sportCounts = { all: dayRows.length, soccer: 0, mls: 0, nba: 0, nfl: 0, nhl: 0, tennis: 0, ufc: 0, mlb: 0 };
+      const sportCounts = { all: dayRows.length, soccer: 0, mls: 0, nba: 0, nfl: 0, ncaa: 0, nhl: 0, tennis: 0, ufc: 0, mlb: 0 };
       dayRows.forEach(m => {
         const c = adminGetCategory(m);
         if (sportCounts[c] !== undefined) sportCounts[c]++;
@@ -556,6 +563,7 @@
         { id: "mls", label: "🇺🇸 MLS" },
         { id: "nba", label: "🏀 NBA" },
         { id: "nfl", label: "🏈 NFL" },
+        { id: "ncaa", label: "🎓 NCAA" },
         { id: "nhl", label: "🏒 NHL" },
         { id: "tennis", label: "🎾 Tennis" },
         { id: "ufc", label: "🥊 UFC" },

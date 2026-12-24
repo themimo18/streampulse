@@ -396,7 +396,7 @@ function csJumpToSport(sport) {
     const SPORT_LABELS = {
       all: "All Sports", football: "Football", basketball: "NBA",
       "american-football": "NFL", hockey: "NHL", fight: "UFC / Boxing",
-      baseball: "MLB", "motor-sports": "F1", tennis: "Tennis"
+      baseball: "MLB", "motor-sports": "F1", tennis: "Tennis", ncaa: "NCAA"
     };
 
     async function loadData() {
@@ -409,6 +409,7 @@ const CS_KEEP_MATCH = (m) => {
   const sp = String(m.sport || m.category || "").toLowerCase();
   const lg = String(m.league || m.competition || "").toLowerCase();
   if (sp === "tennis") return true;
+  if (sp === "ncaa") return true;
   const tt = String(m.title || m.name || "").toLowerCase();
   if (/saudi|roshn|botola|arab|qatar|uae|egypt/i.test(lg + " " + tt)) return false;
   if (/football|soccer/.test(sp) && !/american/.test(sp)) {
@@ -683,6 +684,7 @@ const CS_TEAM_LOGOS = {
 
 function csGetLeagueLogo(sport, league) {
   const s = ((sport || "") + " " + (league || "")).toLowerCase();
+  if (s.includes("ncaa")) return "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><circle cx='32' cy='32' r='29' fill='%230066cc' stroke='%239D00FF' stroke-width='4'/><text x='32' y='38' text-anchor='middle' font-family='Arial,sans-serif' font-weight='900' font-size='17' fill='%23ffffff'>NCAA</text></svg>";
   if (s.includes("ufc") || s.includes("mma")) return CS_LEAGUE_LOGOS.ufc;
   if (s.includes("nfl")) return CS_LEAGUE_LOGOS.nfl;
   if (s.includes("nba")) return CS_LEAGUE_LOGOS.nba;
@@ -716,7 +718,9 @@ function csNormTeamKey(s) {
     "https://site.api.espn.com/apis/site/v2/sports/soccer/esp.1/teams?limit=50",
     "https://site.api.espn.com/apis/site/v2/sports/soccer/uefa.champions/teams?limit=100",
     "https://site.api.espn.com/apis/site/v2/sports/baseball/mlb/teams?limit=50",
-    "https://site.api.espn.com/apis/site/v2/sports/soccer/usa.1/teams?limit=50"
+    "https://site.api.espn.com/apis/site/v2/sports/soccer/usa.1/teams?limit=50",
+    "https://site.api.espn.com/apis/site/v2/sports/football/college-football/teams?limit=400",
+    "https://site.api.espn.com/apis/site/v2/sports/basketball/mens-college-basketball/teams?limit=400"
   ];
   await Promise.all(urls.map(async u => {
     try {
@@ -885,7 +889,7 @@ window.addEventListener("DOMContentLoaded", () => {
 <!-- CS_TEAM_LOGOS -->
 <script>
 (function csInitTeamLogos(FEEDS, SECTION_LOGOS, UFC_FALLBACK) {
-  const CACHE_KEY = "cs_espn_live_v7_" + new Date().toISOString().slice(0, 10);
+  const CACHE_KEY = "cs_espn_live_v8_" + new Date().toISOString().slice(0, 10);
   const TIME_RE = /(\d{2})\/(\d{2})\/(\d{4})\s+(\d{2}):(\d{2})\s*GMT/i;
   let logoMap = {};
   let scheduled = false;

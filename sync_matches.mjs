@@ -20,6 +20,8 @@ const FEEDS = [
   { sport: "tennis", league: "ATP Tennis", url: "https://site.api.espn.com/apis/site/v2/sports/tennis/atp/scoreboard", isTennis: true },
   { sport: "tennis", league: "WTA Tennis", url: "https://site.api.espn.com/apis/site/v2/sports/tennis/wta/scoreboard", isTennis: true },
   { sport: "fight", league: "UFC", url: "https://site.api.espn.com/apis/site/v2/sports/mma/ufc/scoreboard" },
+  { sport: "ncaa", league: "NCAAF", url: "https://site.api.espn.com/apis/site/v2/sports/football/college-football/scoreboard" },
+  { sport: "ncaa", league: "NCAAB", url: "https://site.api.espn.com/apis/site/v2/sports/basketball/mens-college-basketball/scoreboard" },
   { sport: "baseball", league: "MLB", url: "https://site.api.espn.com/apis/site/v2/sports/baseball/mlb/scoreboard" }
 ];
 
