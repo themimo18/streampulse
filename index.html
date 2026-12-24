@@ -52,6 +52,23 @@
   cursor: pointer;
   animation: csNeonGlow 2s ease-in-out infinite;
 }
+#cs-neon-live-banner.cs-live-standby {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  animation: none;
+  border-color: rgba(157, 0, 255, 0.55);
+  box-shadow: 0 0 14px rgba(157, 0, 255, 0.28);
+}
+#cs-neon-live-banner.cs-live-standby .cs-signal-dot {
+  background: #9D00FF;
+  box-shadow: 0 0 10px #9D00FF;
+}
+#cs-neon-live-banner.cs-live-standby .cs-signal-dot::after {
+  border-color: #9D00FF;
+}
 #cs-neon-live-banner.cs-live-on {
   display: flex;
   align-items: center;
@@ -1314,24 +1331,58 @@ window.addEventListener("DOMContentLoaded", () => {
 <!-- /CS_SEO_LINKS -->
 
 <script>
+function csBannerParseTs(mt) {
+  const m = String(mt || "").match(/(\d{2})\/(\d{2})\/(\d{2,4})\s+(\d{2}):(\d{2})/);
+  if (!m) return null;
+  const yy = m[3].length === 2 ? 2000 + Number(m[3]) : Number(m[3]);
+  return Date.UTC(yy, Number(m[2]) - 1, Number(m[1]), Number(m[4]), Number(m[5]));
+}
 function csUpdateNeonLiveBanner() {
   const banner = document.getElementById("cs-neon-live-banner");
   if (!banner || typeof MATCHES === "undefined") return;
   const liveList = (MATCHES || []).filter(m => m && m.is_live);
-  if (!liveList.length) {
-    banner.classList.remove("cs-live-on");
-    return;
-  }
   const countEl = document.getElementById("cs-neon-live-count");
   const prevEl = document.getElementById("cs-neon-live-preview");
-  if (countEl) countEl.textContent = liveList.length + (liveList.length === 1 ? " MATCH LIVE" : " MATCHES LIVE");
-  if (prevEl) {
-    const first = liveList[0];
-    const extra = liveList.length > 1 ? "  •  +" + (liveList.length - 1) + " more live now" : "";
-    prevEl.textContent = (first.league ? "[" + first.league + "] " : "") + (first.title || "Live Match") + extra;
+  const labelEl = banner.querySelector("span[style*='letter-spacing']");
+  const ctaEl = banner.querySelector("span[style*='WATCH LIVE']") || banner.lastElementChild;
+
+  if (liveList.length) {
+    banner.classList.remove("cs-live-standby");
+    banner.classList.add("cs-live-on");
+    if (labelEl) labelEl.textContent = "LIVE SIGNAL ACTIVE";
+    if (countEl) countEl.textContent = liveList.length + (liveList.length === 1 ? " MATCH LIVE" : " MATCHES LIVE");
+    if (prevEl) {
+      const first = liveList[0];
+      const extra = liveList.length > 1 ? "  •  +" + (liveList.length - 1) + " more live now" : "";
+      prevEl.textContent = (first.league ? "[" + first.league + "] " : "") + (first.title || "Live Match") + extra;
+    }
+    if (ctaEl) ctaEl.innerHTML = "WATCH LIVE &rarr;";
+    return;
   }
-  banner.classList.add("cs-live-on");
+
+  const now = Date.now();
+  const upcoming = (MATCHES || [])
+    .map(m => ({ m, ts: csBannerParseTs(m.match_time) }))
+    .filter(x => x.ts !== null && x.ts > now)
+    .sort((a, b) => a.ts - b.ts);
+
+  if (!upcoming.length) {
+    banner.classList.remove("cs-live-on", "cs-live-standby");
+    return;
+  }
+
+  const next = upcoming[0];
+  const diffMin = Math.max(1, Math.round((next.ts - now) / 60000));
+  const h = Math.floor(diffMin / 60);
+  const min = diffMin % 60;
+  banner.classList.remove("cs-live-on");
+  banner.classList.add("cs-live-standby");
+  if (labelEl) labelEl.textContent = "NEXT LIVE SIGNAL";
+  if (countEl) countEl.textContent = "STARTS IN " + (h ? h + "H " : "") + min + "M";
+  if (prevEl) prevEl.textContent = (next.m.league ? "[" + next.m.league + "] " : "") + (next.m.title || "Upcoming Match");
+  if (ctaEl) ctaEl.innerHTML = "VIEW SCHEDULE &rarr;";
 }
+setInterval(() => { if (typeof csUpdateNeonLiveBanner === "function") csUpdateNeonLiveBanner(); }, 30000);
 function csJumpToLive() {
   try {
     const inp = document.getElementById("search-input");

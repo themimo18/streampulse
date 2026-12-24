@@ -9,6 +9,14 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link rel="icon" type="image/svg+xml" href="favicon.svg" />
   <link rel="apple-touch-icon" href="favicon.svg" />
+  <style>
+    .adm-pill-active { background: linear-gradient(90deg,#9D00FF,#d946ef); color: #ffffff; box-shadow: 0 0 14px rgba(157,0,255,0.45); }
+    .adm-pill-idle { background: #1e293b; color: #cbd5e1; }
+    .adm-pill-idle:hover { background: #334155; }
+    .adm-day-active { background: #14b8a6; color: #020617; }
+    .adm-day-idle { background: rgba(30,41,59,0.85); color: #cbd5e1; }
+    .adm-day-idle:hover { background: #334155; }
+  </style>
 </head>
 <body class="bg-[#0b0f19] text-slate-200 min-h-screen p-4 md:p-8 font-sans">
 <!-- ADMIN_LOCK -->
@@ -17,7 +25,7 @@
     <h2 style="color:#fff;margin:0 0 8px;font-size:20px;">🔒 CrackStream Admin</h2>
     <p style="color:#94a3b8;font-size:13px;margin:0 0 18px;">Enter password to continue</p>
     <input id="admin-pass-input" type="password" autocapitalize="none" autocorrect="off" autocomplete="off" spellcheck="false" placeholder="Password..." style="width:100%;box-sizing:border-box;padding:12px;border-radius:8px;border:1px solid #334155;background:#0f172a;color:#fff;font-size:15px;margin-bottom:12px;outline:none;" />
-    <button id="admin-pass-btn" style="width:100%;padding:12px;border-radius:8px;border:none;background:linear-gradient(90deg,#9333ea,#e879f9);color:#fff;font-weight:700;font-size:15px;cursor:pointer;">Unlock</button>
+    <button id="admin-pass-btn" style="width:100%;padding:12px;border-radius:8px;border:none;background:linear-gradient(90deg,#9D00FF,#e879f9);color:#fff;font-weight:700;font-size:15px;cursor:pointer;">Unlock</button>
     <p id="admin-pass-err" style="color:#ef4444;font-size:13px;margin:10px 0 0;display:none;">Wrong password!</p>
   </div>
 </div>
@@ -45,162 +53,13 @@
 })();
 </script>
 <!-- /ADMIN_LOCK -->
-<!-- TODAY_MATCHES_WIDGET -->
-<style>
-  .tm-wrap { max-width: 1100px; margin: 20px auto; padding: 18px; background: #111827; border: 1px solid rgba(255,255,255,0.1); border-radius: 14px; font-family: system-ui, sans-serif; color: #f8fafc; }
-  .tm-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 14px; }
-  .tm-head h2 { margin: 0; font-size: 18px; color: #2dd4bf; }
-  .tm-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
-  .tm-tab { padding: 6px 12px; border-radius: 8px; border: 1px solid #334155; background: #1e293b; color: #cbd5e1; font-size: 13px; cursor: pointer; font-weight: 600; }
-  .tm-tab.active { background: #2dd4bf; color: #0f172a; border-color: #2dd4bf; }
-  .tm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 10px; max-height: 420px; overflow-y: auto; padding-right: 4px; }
-  .tm-card { background: #1e293b; border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
-  .tm-top { display: flex; justify-content: space-between; font-size: 11px; color: #94a3b8; font-weight: 700; }
-  .tm-badge { background: #0f172a; color: #38bdf8; padding: 2px 7px; border-radius: 6px; }
-  .tm-teams { font-size: 14px; font-weight: 700; color: #fff; }
-  .tm-btn { padding: 8px; border-radius: 8px; border: none; background: linear-gradient(90deg,#9333ea,#e879f9); color: #fff; font-weight: 700; font-size: 13px; cursor: pointer; }
-  .tm-btn:hover { opacity: 0.9; }
-</style>
 
-<div class="tm-wrap" id="tm-widget">
-  <div class="tm-head">
-    <h2>📅 Today's Matches (Auto-Fetch)</h2>
-    <button class="tm-tab active" onclick="tmLoadAll()">🔄 Refresh</button>
-  </div>
-  <div class="tm-tabs" id="tm-tabs">
-    <button class="tm-tab active" onclick="tmFilter('ALL', this)">All</button>
-    <button class="tm-tab" onclick="tmFilter('NBA', this)">🏀 NBA</button>
-    <button class="tm-tab" onclick="tmFilter('NFL', this)">🏈 NFL</button>
-    <button class="tm-tab" onclick="tmFilter('Soccer', this)">⚽ Soccer</button>
-    <button class="tm-tab" onclick="tmFilter('NHL', this)">🏒 NHL</button>
-    <button class="tm-tab" onclick="tmFilter('UFC', this)">🥊 UFC</button>
-  </div>
-  <div class="tm-grid" id="tm-grid"><p style="color:#94a3b8">Loading today's matches...</p></div>
-</div>
-
-<script>
-let TM_MATCHES = [];
-let TM_CUR_FILTER = "ALL";
-
-const TM_FEEDS = [
-  { sport: "NBA", league: "NBA", url: "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard" },
-  { sport: "NFL", league: "NFL", url: "https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard" },
-  { sport: "NHL", league: "NHL", url: "https://site.api.espn.com/apis/site/v2/sports/hockey/nhl/scoreboard" },
-  { sport: "Soccer", league: "Champions League", url: "https://site.api.espn.com/apis/site/v2/sports/soccer/uefa.champions/scoreboard" },
-  { sport: "Soccer", league: "Premier League", url: "https://site.api.espn.com/apis/site/v2/sports/soccer/eng.1/scoreboard" },
-  { sport: "Soccer", league: "La Liga", url: "https://site.api.espn.com/apis/site/v2/sports/soccer/esp.1/scoreboard" },
-  { sport: "UFC", league: "UFC", url: "https://site.api.espn.com/apis/site/v2/sports/mma/ufc/scoreboard" }
-];
-
-async function tmLoadAll() {
-  const grid = document.getElementById("tm-grid");
-  grid.innerHTML = '<p style="color:#94a3b8">Fetching live schedule...</p>';
-  TM_MATCHES = [];
-  await Promise.all(TM_FEEDS.map(async (f) => {
-    try {
-      const nowD = new Date();
-      const fmtD = dt => dt.getFullYear() + String(dt.getMonth()+1).padStart(2,"0") + String(dt.getDate()).padStart(2,"0");
-      const yest = new Date(nowD.getTime() - 86400000);
-      const tom = new Date(nowD.getTime() + 86400000);
-      const range = fmtD(yest) + "-" + fmtD(tom);
-      const sep = f.url.includes("?") ? "&" : "?";
-      const res = await fetch(f.url + sep + "dates=" + range);
-      const data = await res.json();
-      (data.events || []).forEach(ev => {
-        const comp = ev.competitions && ev.competitions[0];
-        const comps = (comp && comp.competitors) || [];
-        const home = comps.find(c => c.homeAway === "home") || comps[0];
-        const away = comps.find(c => c.homeAway === "away") || comps[1];
-        const homeName = (home && ((home.team && home.team.displayName) || (home.athlete && home.athlete.displayName))) || ev.name;
-        const awayName = (away && ((away.team && away.team.displayName) || (away.athlete && away.athlete.displayName))) || "";
-        const dt = new Date(ev.date);
-        const dd = String(dt.getDate()).padStart(2, "0");
-        const mm = String(dt.getMonth() + 1).padStart(2, "0");
-        const yy = String(dt.getFullYear()).slice(-2);
-        const timeStr = dt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false });
-        const dateTimeStr = dd + "/" + mm + "/" + yy + " " + timeStr;
-        const state = ev.status && ev.status.type && ev.status.type.state;
-        const isLive = state === "in";
-        const isDone = state === "post";
-        const status = isLive ? "🔴 LIVE (" + dateTimeStr + ")" : (isDone ? "✅ Final (" + dateTimeStr + ")" : "🕒 " + dateTimeStr);
-        TM_MATCHES.push({
-          sport: f.sport,
-          league: f.league,
-          home: homeName,
-          away: awayName,
-          title: awayName ? (homeName + " vs " + awayName) : homeName,
-          time: dateTimeStr,
-          ts: dt.getTime(),
-          isLive: isLive,
-          status: status
-        });
-      });
-    } catch (e) {}
-  }));
-  TM_MATCHES.sort((a, b) => (a.ts || 0) - (b.ts || 0));
-  tmRender();
-}
-
-function tmFilter(sport, btn) {
-  TM_CUR_FILTER = sport;
-  document.querySelectorAll("#tm-tabs .tm-tab").forEach(b => b.classList.remove("active"));
-  if (btn) btn.classList.add("active");
-  tmRender();
-}
-
-function tmRender() {
-  const grid = document.getElementById("tm-grid");
-  const list = TM_CUR_FILTER === "ALL" ? TM_MATCHES : TM_MATCHES.filter(m => m.sport === TM_CUR_FILTER);
-  if (!list.length) {
-    grid.innerHTML = '<p style="color:#94a3b8">No matches found for this category today.</p>';
-    return;
-  }
-  grid.innerHTML = list.map(m => {
-    const idx = TM_MATCHES.indexOf(m);
-    return '<div class="tm-card">' +
-      '<div class="tm-top"><span class="tm-badge">' + m.league + '</span><span style="color:' + (m.isLive ? '#ef4444' : '#facc15') + ';font-size:12px;">' + m.status + '</span></div>' +
-      '<div class="tm-teams">' + m.title + '</div>' +
-      '<button class="tm-btn" onclick="tmFill(' + idx + ')">+ Fill Form</button>' +
-    '</div>';
-  }).join("");
-}
-
-function tmFill(idx) {
-  const m = TM_MATCHES[idx];
-  if (!m) return;
-  const inputs = Array.from(document.querySelectorAll("input, select"));
-  const setVal = (regex, val) => {
-    const el = inputs.find(i => regex.test((i.id + " " + i.name + " " + (i.placeholder || "")).toLowerCase()));
-    if (el) {
-      el.value = val;
-      el.dispatchEvent(new Event("input", { bubbles: true }));
-      el.dispatchEvent(new Event("change", { bubbles: true }));
-    }
-  };
-  setVal(/home|team1|team_a/, m.home);
-  setVal(/away|team2|team_b/, m.away);
-  setVal(/title|match|name/, m.title);
-  setVal(/league|comp/, m.league);
-  setVal(/sport|cat/, m.sport);
-  setVal(/time|hour|kickoff/, m.time);
-  const streamInput = inputs.find(i => /stream|url|embed|link/.test((i.id + " " + i.name + " " + (i.placeholder || "")).toLowerCase()));
-  if (streamInput) {
-    streamInput.scrollIntoView({ behavior: "smooth", block: "center" });
-    streamInput.focus();
-  }
-}
-
-window.addEventListener("DOMContentLoaded", tmLoadAll);
-</script>
-<!-- /TODAY_MATCHES_WIDGET -->
-
-
-  <div class="max-w-5xl mx-auto space-y-6">
+  <div class="max-w-5xl mx-auto space-y-5">
     <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
       <h1 class="text-2xl font-black text-white">STREAM<span class="text-fuchsia-400">PULSE</span> ADMIN</h1>
-      <div class="flex items-center gap-2">
-        <button id="btn-fetch" onclick="autoFetchMatches()" class="px-4 py-2 rounded-lg bg-gradient-to-r from-purple-600 to-pink-600 hover:opacity-90 text-xs font-bold text-white shadow-lg">
-          🔄 Auto-Fetch Today's Matches
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="btn-fetch" onclick="autoFetchMatches()" class="px-4 py-2 rounded-lg bg-gradient-to-r from-[#9D00FF] to-pink-600 hover:opacity-90 text-xs font-bold text-white shadow-lg">
+          🔄 Auto-Fetch Matches
         </button>
         <button onclick="clearOldMatches()" class="px-3 py-2 rounded-lg bg-red-500/20 hover:bg-red-500/30 text-red-400 text-xs font-bold">
           🗑 Clear All
@@ -211,13 +70,21 @@ window.addEventListener("DOMContentLoaded", tmLoadAll);
 
     <div id="status-bar" class="hidden p-3 rounded-lg bg-slate-900 border border-fuchsia-500/40 text-xs text-fuchsia-300"></div>
 
-    <!-- Matches List with Inline Link Input -->
-    <div class="space-y-2">
-      <h2 class="text-sm font-bold text-slate-400 uppercase tracking-wider">Today's Matches — Paste Stream Link & Save</h2>
-      <div id="matches-list" class="space-y-2"></div>
+    <div id="admin-gmt-clock" class="px-4 py-2.5 rounded-xl bg-slate-900 border border-purple-500/40 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm font-bold text-purple-300"></div>
+
+    <div class="space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div id="admin-day-tabs" class="flex flex-wrap items-center gap-2"></div>
+        <button id="btn-toggle-ended" onclick="toggleShowEnded()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-300 transition"></button>
+      </div>
+
+      <div id="admin-sport-filters" class="flex flex-wrap items-center gap-2"></div>
+
+      <input id="admin-search" type="text" oninput="renderAdminMatches()" placeholder="Search team or league (e.g. Lakers, Arsenal, MLS, Tennis)..." class="w-full px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-800 focus:border-purple-500 outline-none text-xs text-white" />
+
+      <div id="matches-list" class="space-y-2.5"></div>
     </div>
 
-    <!-- Add 24/7 Channel Form -->
     <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-3">
       <h2 class="text-lg font-bold text-pink-400">+ Add 24/7 TV Channel</h2>
       <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
@@ -227,7 +94,7 @@ window.addEventListener("DOMContentLoaded", tmLoadAll);
         <input id="c-url" placeholder="Channel Embed URL (https://...)" class="p-2.5 rounded-lg bg-slate-800 border border-slate-700 text-sm md:col-span-3" />
       </div>
       <div class="flex justify-end pt-2">
-        <button onclick="addChannel()" class="px-5 py-2 rounded-lg bg-gradient-to-r from-purple-600 to-pink-600 font-bold text-sm text-white">Add Channel</button>
+        <button onclick="addChannel()" class="px-5 py-2 rounded-lg bg-gradient-to-r from-[#9D00FF] to-pink-600 font-bold text-sm text-white">Add Channel</button>
       </div>
     </div>
 
@@ -235,20 +102,182 @@ window.addEventListener("DOMContentLoaded", tmLoadAll);
   </div>
 
   <script>
-    const sb = window.supabase.createClient("https://uwyljkxcfcqmteltjzxu.supabase.co", "sb_publishable_5E_ajIPbGSP0Kx9a_LJJXQ_xiG4Jahx");
+    const sb = window.supabase.createClient(
+      "https://uwyljkxcfcqmteltjzxu.supabase.co",
+      "sb_publishable_5E_ajIPbGSP0Kx9a_LJJXQ_xiG4Jahx"
+    );
 
     const ESPN_FEEDS = [
-  { sport: "basketball", league: "NBA", url: "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard" },
-  { sport: "american-football", league: "NFL", url: "https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard" },
-  { sport: "hockey", league: "NHL", url: "https://site.api.espn.com/apis/site/v2/sports/hockey/nhl/scoreboard" },
-  { sport: "football", league: "Champions League", url: "https://site.api.espn.com/apis/site/v2/sports/soccer/uefa.champions/scoreboard" },
-  { sport: "football", league: "Premier League", url: "https://site.api.espn.com/apis/site/v2/sports/soccer/eng.1/scoreboard" },
-  { sport: "football", league: "EFL Cup", url: "https://site.api.espn.com/apis/site/v2/sports/soccer/eng.league_cup/scoreboard" },
-  { sport: "football", league: "FA Cup", url: "https://site.api.espn.com/apis/site/v2/sports/soccer/eng.fa/scoreboard" },
-  { sport: "football", league: "La Liga", url: "https://site.api.espn.com/apis/site/v2/sports/soccer/esp.1/scoreboard" },
-  { sport: "fight", league: "UFC", url: "https://site.api.espn.com/apis/site/v2/sports/mma/ufc/scoreboard" },
-  { sport: "baseball", league: "MLB", url: "https://site.api.espn.com/apis/site/v2/sports/baseball/mlb/scoreboard" }
-];
+      { sport: "basketball", league: "NBA", url: "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard" },
+      { sport: "american-football", league: "NFL", url: "https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard" },
+      { sport: "hockey", league: "NHL", url: "https://site.api.espn.com/apis/site/v2/sports/hockey/nhl/scoreboard" },
+      { sport: "football", league: "Champions League", url: "https://site.api.espn.com/apis/site/v2/sports/soccer/uefa.champions/scoreboard" },
+      { sport: "football", league: "Premier League", url: "https://site.api.espn.com/apis/site/v2/sports/soccer/eng.1/scoreboard" },
+      { sport: "football", league: "EFL Cup", url: "https://site.api.espn.com/apis/site/v2/sports/soccer/eng.league_cup/scoreboard" },
+      { sport: "football", league: "FA Cup", url: "https://site.api.espn.com/apis/site/v2/sports/soccer/eng.fa/scoreboard" },
+      { sport: "football", league: "La Liga", url: "https://site.api.espn.com/apis/site/v2/sports/soccer/esp.1/scoreboard" },
+      { sport: "football", league: "MLS", url: "https://site.api.espn.com/apis/site/v2/sports/soccer/usa.1/scoreboard" },
+      { sport: "tennis", league: "ATP Tennis", url: "https://site.api.espn.com/apis/site/v2/sports/tennis/atp/scoreboard", isTennis: true },
+      { sport: "tennis", league: "WTA Tennis", url: "https://site.api.espn.com/apis/site/v2/sports/tennis/wta/scoreboard", isTennis: true },
+      { sport: "fight", league: "UFC", url: "https://site.api.espn.com/apis/site/v2/sports/mma/ufc/scoreboard" },
+      { sport: "baseball", league: "MLB", url: "https://site.api.espn.com/apis/site/v2/sports/baseball/mlb/scoreboard" }
+    ];
+
+    const LEAGUE_LOGOS = {
+      nfl: "https://a.espncdn.com/i/teamlogos/leagues/500/nfl.png",
+      nba: "https://a.espncdn.com/i/teamlogos/leagues/500/nba.png",
+      nhl: "https://a.espncdn.com/i/teamlogos/leagues/500/nhl.png",
+      mlb: "https://a.espncdn.com/i/teamlogos/leagues/500/mlb.png",
+      ufc: "https://a.espncdn.com/i/teamlogos/leagues/500/ufc.png",
+      mls: "https://a.espncdn.com/i/teamlogos/leagues/500/mls.png",
+      premier: "https://a.espncdn.com/i/leaguelogos/soccer/500/23.png",
+      laliga: "https://a.espncdn.com/i/leaguelogos/soccer/500/15.png",
+      ucl: "https://a.espncdn.com/i/leaguelogos/soccer/500/2.png",
+      soccer: "https://a.espncdn.com/i/leaguelogos/soccer/500/23.png",
+      tennis: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><circle cx='32' cy='32' r='28' fill='%23c8ff00' stroke='%239D00FF' stroke-width='4'/><path d='M14 14c12 10 12 26 0 36M50 14c-12 10-12 26 0 36' fill='none' stroke='%23ffffff' stroke-width='3.5' stroke-linecap='round'/></svg>"
+    };
+
+    const TEAM_LOGO_FEEDS = [
+      "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams?limit=50",
+      "https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams?limit=50",
+      "https://site.api.espn.com/apis/site/v2/sports/hockey/nhl/teams?limit=50",
+      "https://site.api.espn.com/apis/site/v2/sports/soccer/eng.1/teams?limit=50",
+      "https://site.api.espn.com/apis/site/v2/sports/soccer/esp.1/teams?limit=50",
+      "https://site.api.espn.com/apis/site/v2/sports/soccer/uefa.champions/teams?limit=100",
+      "https://site.api.espn.com/apis/site/v2/sports/soccer/usa.1/teams?limit=50",
+      "https://site.api.espn.com/apis/site/v2/sports/baseball/mlb/teams?limit=50"
+    ];
+
+    window.ADMIN_ALL_ROWS = [];
+    window.ADMIN_ENDED_KEYS = new Set();
+    window.ADMIN_ENDED_FETCHED_AT = 0;
+    window.adminDayFilter = "today";
+    window.adminSportFilter = "all";
+    window.adminShowEnded = false;
+    window.ADMIN_TEAM_LOGOS = {};
+    window.ADMIN_ABBR_LOGOS = {};
+
+    function escHtml(s) {
+      return String(s || "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    }
+
+    function normKey(s) {
+      return String(s || "")
+        .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+    }
+
+    function adminNormTitle(s) {
+      return String(s || "")
+        .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+        .replace(/\s+@\s+|\s+at\s+|\s+vs\.?\s+|\s+v\s+/gi, " VS ")
+        .replace(/[^a-zA-Z0-9 ]+/g, " ")
+        .replace(/\s+/g, " ")
+        .trim().toUpperCase();
+    }
+
+    function adminParseGmtTs(mt) {
+      const m = String(mt || "").trim().match(/(\d{2})\/(\d{2})\/(\d{2,4})\s+(\d{2}):(\d{2})/);
+      if (!m) return null;
+      const yy = m[3].length === 2 ? 2000 + +m[3] : +m[3];
+      return Date.UTC(yy, +m[2] - 1, +m[1], +m[4], +m[5]);
+    }
+
+    function adminGetMatchDay(m) {
+      const ts = adminParseGmtTs(m.match_time);
+      if (ts === null) return "today";
+      const d = new Date(ts);
+      const now = new Date();
+      const d0 = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+      const t0 = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+      const diff = Math.round((d0 - t0) / 86400000);
+      if (diff === -1) return "yesterday";
+      if (diff === 0) return "today";
+      if (diff === 1) return "tomorrow";
+      return "other";
+    }
+
+    function getLeagueLogo(sport, league) {
+      const txt = (String(sport || "") + " " + String(league || "")).toLowerCase();
+      if (txt.includes("tennis") || txt.includes("atp") || txt.includes("wta")) return LEAGUE_LOGOS.tennis;
+      if (txt.includes("mls")) return LEAGUE_LOGOS.mls;
+      if (txt.includes("nba") || txt.includes("basketball")) return LEAGUE_LOGOS.nba;
+      if (txt.includes("nfl") || txt.includes("american-football")) return LEAGUE_LOGOS.nfl;
+      if (txt.includes("nhl") || txt.includes("hockey")) return LEAGUE_LOGOS.nhl;
+      if (txt.includes("mlb") || txt.includes("baseball")) return LEAGUE_LOGOS.mlb;
+      if (txt.includes("ufc") || txt.includes("fight") || txt.includes("mma")) return LEAGUE_LOGOS.ufc;
+      if (txt.includes("champions")) return LEAGUE_LOGOS.ucl;
+      if (txt.includes("liga")) return LEAGUE_LOGOS.laliga;
+      if (txt.includes("premier")) return LEAGUE_LOGOS.premier;
+      return LEAGUE_LOGOS.soccer;
+    }
+
+    function findTeamLogo(name, fallback) {
+      const k = normKey(name);
+      if (!k) return fallback;
+      if (window.ADMIN_TEAM_LOGOS[k]) return window.ADMIN_TEAM_LOGOS[k];
+      for (const key in window.ADMIN_TEAM_LOGOS) {
+        if (key.length > 4 && (k.includes(key) || key.includes(k))) return window.ADMIN_TEAM_LOGOS[key];
+      }
+      if (window.ADMIN_ABBR_LOGOS[k]) return window.ADMIN_ABBR_LOGOS[k];
+      return fallback;
+    }
+
+    function buildMatchTitleWithLogos(m) {
+      const fb = getLeagueLogo(m.sport, m.league);
+      const raw = String(m.title || "").replace(/\s+@\s+/g, " vs ").trim();
+      const parts = raw.split(/\s+(?:vs\.?|@)\s+/i).map(x => x.trim()).filter(Boolean);
+      if (parts.length === 2) {
+        const l1 = findTeamLogo(parts[0], fb);
+        const l2 = findTeamLogo(parts[1], fb);
+        return '<div class="flex items-center gap-2 flex-wrap">' +
+          '<img src="' + l1 + '" onerror="this.src=\'' + fb + '\'" class="w-6 h-6 object-contain rounded bg-slate-800 p-0.5 shrink-0" loading="lazy" />' +
+          '<span class="font-bold text-white">' + escHtml(parts[0]) + '</span>' +
+          '<span class="px-1.5 py-0.5 rounded bg-purple-500/20 text-fuchsia-400 text-[10px] font-extrabold">VS</span>' +
+          '<img src="' + l2 + '" onerror="this.src=\'' + fb + '\'" class="w-6 h-6 object-contain rounded bg-slate-800 p-0.5 shrink-0" loading="lazy" />' +
+          '<span class="font-bold text-white">' + escHtml(parts[1]) + '</span>' +
+        '</div>';
+      }
+      return '<div class="flex items-center gap-2">' +
+        '<img src="' + fb + '" class="w-6 h-6 object-contain rounded bg-slate-800 p-0.5 shrink-0" loading="lazy" />' +
+        '<span class="font-bold text-white">' + escHtml(raw) + '</span>' +
+      '</div>';
+    }
+
+    async function loadTeamLogos() {
+      const CACHE_KEY = "cs_admin_logos_v2_" + new Date().toISOString().slice(0, 10);
+      try {
+        const cached = JSON.parse(localStorage.getItem(CACHE_KEY) || "null");
+        if (cached && cached.names && Object.keys(cached.names).length > 20) {
+          Object.assign(window.ADMIN_TEAM_LOGOS, cached.names);
+          Object.assign(window.ADMIN_ABBR_LOGOS, cached.abbrs || {});
+          return;
+        }
+      } catch (e) {}
+
+      await Promise.allSettled(TEAM_LOGO_FEEDS.map(async u => {
+        try {
+          const r = await fetch(u);
+          if (!r.ok) return;
+          const d = await r.json();
+          const teams = (d.sports?.[0]?.leagues?.[0]?.teams || []).map(x => x.team || x);
+          teams.forEach(t => {
+            const logo = t.logos?.[0]?.href || t.logo || "";
+            if (!logo) return;
+            [t.displayName, t.shortDisplayName, t.name, t.nickname].forEach(n => {
+              const k = normKey(n);
+              if (k && k.length > 2) window.ADMIN_TEAM_LOGOS[k] = logo;
+            });
+            const ak = normKey(t.abbreviation);
+            if (ak && ak.length >= 2 && !window.ADMIN_ABBR_LOGOS[ak]) window.ADMIN_ABBR_LOGOS[ak] = logo;
+          });
+        } catch (e) {}
+      }));
+      try {
+        localStorage.setItem(CACHE_KEY, JSON.stringify({ names: window.ADMIN_TEAM_LOGOS, abbrs: window.ADMIN_ABBR_LOGOS }));
+      } catch (e) {}
+      renderAdminMatches();
+    }
 
     function setStatus(msg) {
       const el = document.getElementById("status-bar");
@@ -256,133 +285,366 @@ window.addEventListener("DOMContentLoaded", tmLoadAll);
       el.classList.remove("hidden");
     }
 
+    function extractFeedMatches(feed, data) {
+      const out = [];
+      if (feed.isTennis) {
+        let count = 0;
+        for (const ev of (data.events || [])) {
+          for (const g of (ev.groupings || [])) {
+            const gName = String(g.grouping?.displayName || g.grouping?.slug || "");
+            if (/doubles/i.test(gName)) continue;
+            for (const comp of (g.competitions || [])) {
+              if (count >= 16) break;
+              const cs = comp.competitors || [];
+              const p1 = cs[0]?.athlete?.displayName || cs[0]?.roster?.displayName || "";
+              const p2 = cs[1]?.athlete?.displayName || cs[1]?.roster?.displayName || "";
+              if (!p1 || !p2 || /tbd/i.test(p1) || /tbd/i.test(p2)) continue;
+              const dt = comp.date || comp.startDate || ev.date;
+              const isLive = (comp.status?.type?.state || ev.status?.type?.state) === "in";
+              out.push({ title: p1 + " vs " + p2, dateStr: dt, isLive });
+              count++;
+            }
+          }
+        }
+        return out;
+      }
+      for (const ev of (data.events || [])) {
+        const cs = ev.competitions?.[0]?.competitors || [];
+        const h = cs.find(c => c.homeAway === "home") || cs[0];
+        const a = cs.find(c => c.homeAway === "away") || cs[1];
+        const hn = h?.team?.displayName || h?.athlete?.displayName || "";
+        const an = a?.team?.displayName || a?.athlete?.displayName || "";
+        const title = (hn && an) ? (hn + " vs " + an) : String(ev.name || "").replace(/\s+at\s+|\s+@\s+/gi, " vs ").trim();
+        if (!title) continue;
+        const isLive = (ev.status?.type?.state || ev.competitions?.[0]?.status?.type?.state) === "in";
+        out.push({ title, dateStr: ev.date, isLive });
+      }
+      return out;
+    }
+
     async function autoFetchMatches() {
-  const btn = document.getElementById("btn-fetch");
-  btn.disabled = true;
-  btn.textContent = "⏳ Fetching...";
-  setStatus("Fetching Yesterday / Today / Tomorrow from ESPN...");
+      const btn = document.getElementById("btn-fetch");
+      btn.disabled = true;
+      btn.textContent = "⏳ Fetching...";
+      setStatus("Fetching Yesterday / Today / Tomorrow (incl. MLS & Tennis) from ESPN...");
 
-  const { data: existing } = await sb.from("us_matches").select("id, title");
-  const existingMap = new Map((existing || []).map(m => [m.title, m.id]));
+      const { data: existing } = await sb.from("us_matches").select("id, title, match_time");
+      const existingMap = new Map((existing || []).map(m => [
+        String(m.title || "").toLowerCase() + "|" + String(m.match_time || "").slice(0, 10),
+        m.id
+      ]));
 
-  const nowD = new Date();
-  const today0 = new Date(nowD.getFullYear(), nowD.getMonth(), nowD.getDate()).getTime();
-  const fmtD = dt => dt.getFullYear() + String(dt.getMonth() + 1).padStart(2, "0") + String(dt.getDate()).padStart(2, "0");
-  const range = fmtD(new Date(today0 - 86400000)) + "-" + fmtD(new Date(today0 + 86400000));
+      const now = new Date();
+      const todayUtc0 = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+      const minKeepMs = todayUtc0 - 86400000;
+      const maxKeepMs = todayUtc0 + 3 * 86400000;
+      const fmtD = ms => {
+        const d = new Date(ms);
+        return d.getUTCFullYear() + String(d.getUTCMonth() + 1).padStart(2, "0") + String(d.getUTCDate()).padStart(2, "0");
+      };
+      const fetchDays = [-2, -1, 0, 1, 2].map(off => fmtD(todayUtc0 + off * 86400000));
 
-  let added = 0;
-  let updated = 0;
-  for (const feed of ESPN_FEEDS) {
-    try {
-      const sep = feed.url.includes("?") ? "&" : "?";
-        const dayDates = [
-          fmtD(new Date(today0 - 86400000)),
-          fmtD(new Date(today0)),
-          fmtD(new Date(today0 + 86400000))
-        ];
-        const evMap = new Map();
-        for (const ds of dayDates) {
+      const seen = new Set();
+      let added = 0, updated = 0;
+
+      for (const feed of ESPN_FEEDS) {
+        for (const ds of fetchDays) {
           try {
+            const sep = feed.url.includes("?") ? "&" : "?";
             const r = await fetch(feed.url + sep + "dates=" + ds);
-            if (r.ok) {
-              const d = await r.json();
-              for (const e of (d.events || [])) {
-                evMap.set(e.id || ((e.shortName || e.name) + "_" + e.date), e);
+            if (!r.ok) continue;
+            const d = await r.json();
+            for (const item of extractFeedMatches(feed, d)) {
+              const dt = new Date(item.dateStr);
+              if (Number.isNaN(dt.getTime())) continue;
+              const ms = dt.getTime();
+              if (ms < minKeepMs || ms >= maxKeepMs) continue;
+
+              const dd = String(dt.getUTCDate()).padStart(2, "0");
+              const mm = String(dt.getUTCMonth() + 1).padStart(2, "0");
+              const yy = String(dt.getUTCFullYear());
+              const hh = String(dt.getUTCHours()).padStart(2, "0");
+              const mi = String(dt.getUTCMinutes()).padStart(2, "0");
+              const dayKey = dd + "/" + mm + "/" + yy;
+              const timeStr = dayKey + " " + hh + ":" + mi + " GMT";
+
+              const uniq = (feed.league + "|" + item.title + "|" + dayKey).toLowerCase();
+              if (seen.has(uniq)) continue;
+              seen.add(uniq);
+
+              const mapKey = item.title.toLowerCase() + "|" + dayKey;
+              if (existingMap.has(mapKey)) {
+                await sb.from("us_matches").update({ match_time: timeStr, is_live: item.isLive, sport: feed.sport, league: feed.league }).eq("id", existingMap.get(mapKey));
+                updated++;
+              } else {
+                const { error } = await sb.from("us_matches").insert([{
+                  title: item.title, sport: feed.sport, league: feed.league,
+                  match_time: timeStr, is_live: item.isLive, stream_url: "", server2_url: ""
+                }]);
+                if (!error) {
+                  existingMap.set(mapKey, true);
+                  added++;
+                }
               }
             }
-          } catch (_) {}
-        }
-        if (evMap.size === 0) {
-          const r = await fetch(feed.url);
-          if (r.ok) {
-            const d = await r.json();
-            for (const e of (d.events || [])) {
-              evMap.set(e.id || ((e.shortName || e.name) + "_" + e.date), e);
-            }
-          }
-        }
-        const events = [...evMap.values()];
-      for (const ev of events) {
-        const _cs = ev.competitions?.[0]?.competitors || [];
-        const _h = _cs.find(c => c.homeAway === "home") || _cs[0];
-        const _a = _cs.find(c => c.homeAway === "away") || _cs[1];
-        const _hn = _h?.team?.displayName || _h?.athlete?.displayName || "";
-        const _an = _a?.team?.displayName || _a?.athlete?.displayName || "";
-        const title = (_hn && _an) ? (_hn + " vs " + _an) : String(ev.name || "").replace(/\s+at\s+|\s+@\s+/gi, " vs ").trim();
-        if (!title) continue;
-        const d = new Date(ev.date);
-        const ev0 = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
-        const dayDiff = Math.round((ev0 - today0) / 86400000);
-        if (dayDiff < -1 || dayDiff > 1) continue;
-
-        const dd = String(d.getUTCDate()).padStart(2, "0");
-        const mm = String(d.getUTCMonth() + 1).padStart(2, "0");
-        const yy = String(d.getUTCFullYear());
-        const hh = String(d.getUTCHours()).padStart(2, "0");
-        const mi = String(d.getUTCMinutes()).padStart(2, "0");
-        const timeStr = dd + "/" + mm + "/" + yy + " " + hh + ":" + mi + " GMT";
-        const isLive = ev.status?.type?.state === "in";
-
-        if (existingMap.has(title)) {
-          await sb.from("us_matches").update({ match_time: timeStr, is_live: isLive }).eq("id", existingMap.get(title));
-          updated++;
-        } else {
-          const { error } = await sb.from("us_matches").insert([{
-            title, sport: feed.sport, league: feed.league,
-            match_time: timeStr, is_live: isLive, stream_url: "", server2_url: ""
-          }]);
-          if (!error) {
-            existingMap.set(title, true);
-            added++;
-          }
+          } catch (e) {}
         }
       }
-    } catch (e) {
-      console.error("Feed error:", feed.league, e);
+
+      btn.disabled = false;
+      btn.textContent = "🔄 Auto-Fetch Matches";
+      setStatus(added || updated ? "✅ Added " + added + " / Updated " + updated + " matches!" : "⚠️ 0 new matches found from ESPN.");
+      loadAll(true);
     }
-  }
 
-  btn.disabled = false;
-  btn.textContent = "🔄 Auto-Fetch Today's Matches";
-  setStatus(added || updated ? "✅ Added " + added + " / Updated " + updated + " matches!" : "⚠️ 0 matches found from ESPN.");
-  loadAll();
-}
+    async function adminSyncEndedCache(force) {
+      if (!force && Date.now() - window.ADMIN_ENDED_FETCHED_AT < 180000 && window.ADMIN_ENDED_KEYS.size) return;
+      const now = new Date();
+      const today0 = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+      const fmt = ms => {
+        const d = new Date(ms);
+        return d.getUTCFullYear() + String(d.getUTCMonth() + 1).padStart(2, "0") + String(d.getUTCDate()).padStart(2, "0");
+      };
+      const days = [fmt(today0 - 86400000), fmt(today0)];
+      const ended = new Set();
+      await Promise.allSettled(ESPN_FEEDS.filter(f => !f.isTennis).flatMap(f => days.map(async d => {
+        try {
+          const r = await fetch(f.url + "?dates=" + d);
+          if (!r.ok) return;
+          const data = await r.json();
+          (data.events || []).forEach(ev => {
+            const comp = ev.competitions?.[0];
+            const st = ev.status?.type || comp?.status?.type || {};
+            if (!st.completed && st.state !== "post") return;
+            const cs = comp?.competitors || [];
+            const h = cs.find(c => c.homeAway === "home") || cs[0];
+            const a = cs.find(c => c.homeAway === "away") || cs[1];
+            const hn = h?.team?.displayName || h?.athlete?.displayName || "";
+            const an = a?.team?.displayName || a?.athlete?.displayName || "";
+            if (hn && an) {
+              ended.add(adminNormTitle(hn + " VS " + an));
+              ended.add(adminNormTitle(an + " VS " + hn));
+            }
+            if (ev.name) ended.add(adminNormTitle(ev.name));
+          });
+        } catch (e) {}
+      })));
+      window.ADMIN_ENDED_KEYS = ended;
+      window.ADMIN_ENDED_FETCHED_AT = Date.now();
+    }
 
-async function loadAll() {
-  if (typeof adminSyncEndedCache === "function") await adminSyncEndedCache();
-  const { data: _rawMs } = await sb.from("us_matches").select("*").order("id", { ascending: false });
-  const allRows = _rawMs || [];
-  if (typeof adminAutoCleanOldDb === "function") await adminAutoCleanOldDb(allRows);
-  const activeRows = typeof adminRemoveEnded === "function" ? adminRemoveEnded(allRows) : allRows;
-  window.ADMIN_MATCHES = activeRows;
-  window.ADMIN_ENDED_COUNT = allRows.length - activeRows.length;
-  adminRenderSportFilters(window.ADMIN_MATCHES);
-  const ms = adminFilterMatches(window.ADMIN_MATCHES);
-      document.getElementById("matches-list").innerHTML = (ms || []).length ? (ms || []).map(m => `
-        <div class="p-3 bg-slate-900 border ${m.stream_url ? "border-emerald-500/40" : "border-slate-800"} rounded-xl space-y-2">
+    async function adminAutoCleanOldDb(rows) {
+      const now = new Date();
+      const cutoff = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()) - 86400000;
+      const oldIds = rows.filter(m => {
+        const ts = adminParseGmtTs(m.match_time);
+        return ts !== null && ts < cutoff;
+      }).map(m => m.id);
+      if (oldIds.length) {
+        await sb.from("us_matches").delete().in("id", oldIds);
+      }
+    }
+
+    function adminIsEnded(m) {
+      if (m.is_live) return false;
+      const key = adminNormTitle(m.title);
+      if (key && window.ADMIN_ENDED_KEYS.has(key)) return true;
+      const ts = adminParseGmtTs(m.match_time);
+      if (ts === null) return false;
+      const sp = String(m.sport || "").toLowerCase();
+      const maxDurMs = sp === "football" ? (2.5 * 3600000) : (3.5 * 3600000);
+      return (Date.now() - ts) > maxDurMs;
+    }
+
+    function adminGetCategory(m) {
+      const txt = (String(m.sport || "") + " " + String(m.league || "")).toLowerCase();
+      if (txt.includes("tennis") || txt.includes("atp") || txt.includes("wta")) return "tennis";
+      if (txt.includes("mls") || txt.includes("major league soccer")) return "mls";
+      if (txt.includes("ufc") || txt.includes("mma") || txt.includes("fight") || txt.includes("boxing")) return "ufc";
+      if (txt.includes("nfl") || txt.includes("american-football")) return "nfl";
+      if (txt.includes("nba") || txt.includes("basketball")) return "nba";
+      if (txt.includes("nhl") || txt.includes("hockey")) return "nhl";
+      if (txt.includes("mlb") || txt.includes("baseball")) return "mlb";
+      if (txt.includes("soccer") || txt.includes("football") || txt.includes("premier") || txt.includes("liga") || txt.includes("champions") || txt.includes("efl") || txt.includes("fa cup")) return "soccer";
+      return "other";
+    }
+
+    function adminFormatDateTime(mt, ended) {
+      let s = String(mt || "TBA").trim();
+      s = s.replace(/^(\d{4})-(\d{2})-(\d{2})/, "$3/$2/$1");
+      s = s.replace(/^(\d{2})\/(\d{2})\/(\d{2})(?=\s|$)/, "$1/$2/20$3");
+      if (s !== "TBA" && !s.toUpperCase().includes("GMT")) s += " GMT";
+      if (ended) return s + " • 🏁 ENDED";
+      const ts = adminParseGmtTs(s);
+      if (ts !== null) {
+        const diffMin = Math.round((ts - Date.now()) / 60000);
+        if (diffMin > 0 && diffMin <= 1440) {
+          const h = Math.floor(diffMin / 60);
+          const min = diffMin % 60;
+          s += " • ⏳ in " + (h ? h + "h " : "") + min + "m";
+        } else if (diffMin <= 0 && diffMin >= -210) {
+          s += " • 🔴 LIVE WINDOW";
+        }
+      }
+      return s;
+    }
+
+    function getRowsForDay(day) {
+      const rows = window.ADMIN_ALL_ROWS || [];
+      const includeEnded = window.adminShowEnded || day === "yesterday";
+      return rows.filter(m => {
+        if (day !== "all" && adminGetMatchDay(m) !== day) return false;
+        if (!includeEnded && adminIsEnded(m)) return false;
+        return true;
+      });
+    }
+
+    function setAdminDayFilter(day) {
+      window.adminDayFilter = day;
+      renderAdminMatches();
+    }
+
+    function setAdminSportFilter(cat) {
+      window.adminSportFilter = cat;
+      renderAdminMatches();
+    }
+
+    function toggleShowEnded() {
+      window.adminShowEnded = !window.adminShowEnded;
+      renderAdminMatches();
+    }
+
+    function renderAdminMatches() {
+      const all = window.ADMIN_ALL_ROWS || [];
+      const endedTotal = all.filter(adminIsEnded).length;
+
+      const dayCounts = {
+        yesterday: getRowsForDay("yesterday").length,
+        today: getRowsForDay("today").length,
+        tomorrow: getRowsForDay("tomorrow").length,
+        all: getRowsForDay("all").length
+      };
+
+      const dayTabs = [
+        { id: "yesterday", label: "⬅️ Yesterday (" + dayCounts.yesterday + ")" },
+        { id: "today", label: "🔥 Today (" + dayCounts.today + ")" },
+        { id: "tomorrow", label: "➡️ Tomorrow (" + dayCounts.tomorrow + ")" },
+        { id: "all", label: "📅 All (" + dayCounts.all + ")" }
+      ];
+      document.getElementById("admin-day-tabs").innerHTML = dayTabs.map(t =>
+        '<button onclick="setAdminDayFilter(\'' + t.id + '\')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold transition ' +
+        (window.adminDayFilter === t.id ? 'adm-day-active' : 'adm-day-idle') + '">' + t.label + '</button>'
+      ).join("");
+
+      const toggleBtn = document.getElementById("btn-toggle-ended");
+      if (toggleBtn) {
+        toggleBtn.textContent = window.adminShowEnded
+          ? "🙈 Hide Ended (" + endedTotal + ")"
+          : "👁 Show Ended (" + endedTotal + ")";
+      }
+
+      const dayRows = getRowsForDay(window.adminDayFilter);
+      const sportCounts = { all: dayRows.length, soccer: 0, mls: 0, nba: 0, nfl: 0, nhl: 0, tennis: 0, ufc: 0, mlb: 0 };
+      dayRows.forEach(m => {
+        const c = adminGetCategory(m);
+        if (sportCounts[c] !== undefined) sportCounts[c]++;
+      });
+
+      const cats = [
+        { id: "all", label: "All Sports" },
+        { id: "soccer", label: "⚽ Soccer" },
+        { id: "mls", label: "🇺🇸 MLS" },
+        { id: "nba", label: "🏀 NBA" },
+        { id: "nfl", label: "🏈 NFL" },
+        { id: "nhl", label: "🏒 NHL" },
+        { id: "tennis", label: "🎾 Tennis" },
+        { id: "ufc", label: "🥊 UFC" },
+        { id: "mlb", label: "⚾ MLB" }
+      ];
+      document.getElementById("admin-sport-filters").innerHTML = cats.map(c =>
+        '<button onclick="setAdminSportFilter(\'' + c.id + '\')" class="px-3 py-1.5 rounded-full text-xs font-bold transition ' +
+        (window.adminSportFilter === c.id ? 'adm-pill-active' : 'adm-pill-idle') + '">' +
+        c.label + ' (' + sportCounts[c.id] + ')</button>'
+      ).join("");
+
+      const q = String(document.getElementById("admin-search")?.value || "").trim().toLowerCase();
+      let list = dayRows.filter(m => {
+        if (window.adminSportFilter !== "all" && adminGetCategory(m) !== window.adminSportFilter) return false;
+        if (q && !(String(m.title || "").toLowerCase().includes(q) || String(m.league || "").toLowerCase().includes(q))) return false;
+        return true;
+      });
+
+      list.sort((a, b) => {
+        if (a.is_live && !b.is_live) return -1;
+        if (!a.is_live && b.is_live) return 1;
+        const ta = adminParseGmtTs(a.match_time) || 9e15;
+        const tb = adminParseGmtTs(b.match_time) || 9e15;
+        return ta - tb;
+      });
+
+      document.getElementById("matches-list").innerHTML = list.length ? list.map(m => {
+        const ended = adminIsEnded(m);
+        const borderCls = m.is_live
+          ? "border-purple-500 shadow-[0_0_16px_rgba(157,0,255,0.3)]"
+          : (m.stream_url ? "border-emerald-500/40" : "border-slate-800");
+        return `
+        <div class="p-3.5 bg-slate-900 border ${borderCls} rounded-xl space-y-2.5">
           <div class="flex flex-wrap items-center justify-between gap-2 text-sm">
-            <div>
-              <span class="px-2 py-0.5 rounded bg-slate-800 text-pink-400 text-[11px] font-bold mr-1">${m.league}</span>
-              <span class="font-bold text-white">${m.title}</span>
-              <span class="text-xs text-slate-400 ml-1">(${adminFormatDateTime(m.match_time)})</span>
-              ${m.is_live ? "🔴" : ""}
-              ${m.stream_url ? '<span class="text-emerald-400 text-xs font-bold ml-2">✓ Link Ready</span>' : '<span class="text-amber-400 text-xs ml-2">No link yet</span>'}
+            <div class="space-y-1">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="px-2 py-0.5 rounded bg-slate-800 text-pink-400 text-[11px] font-bold">${escHtml(m.league)}</span>
+                <span class="text-xs text-slate-400">${adminFormatDateTime(m.match_time, ended)}</span>
+                ${m.is_live ? '<span class="px-2 py-0.5 rounded-full bg-red-500/20 text-red-400 text-[11px] font-extrabold animate-pulse">● LIVE</span>' : ""}
+                ${m.stream_url ? '<span class="text-emerald-400 text-xs font-bold">✓ Link Ready</span>' : '<span class="text-amber-400 text-xs">No link yet</span>'}
+              </div>
+              ${buildMatchTitleWithLogos(m)}
             </div>
-            <div class="flex gap-2">
-              <button onclick="toggleLive(${m.id}, ${!m.is_live})" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-xs">${m.is_live ? "Stop Live" : "Set Live"}</button>
-              <button onclick="delMatch(${m.id})" class="px-2.5 py-1 rounded bg-red-500/20 text-red-400 text-xs">Delete</button>
+            <div class="flex gap-2 shrink-0">
+              <button onclick="toggleLive(${m.id}, ${!m.is_live})" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-xs font-semibold">${m.is_live ? "Stop Live" : "Set Live"}</button>
+              <button onclick="delMatch(${m.id})" class="px-2.5 py-1 rounded bg-red-500/20 hover:bg-red-500/30 text-red-400 text-xs font-semibold">Delete</button>
             </div>
           </div>
           <div class="flex gap-2">
-            <input id="url-${m.id}" value="${m.stream_url || ""}" placeholder="Paste Server 1 Embed URL (https://...)" class="flex-1 px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-xs text-white" />
-            <button onclick="saveLink(${m.id})" class="px-4 py-1.5 rounded-lg bg-fuchsia-600 hover:bg-fuchsia-500 text-xs font-bold text-white">Save Link</button>
+            <input id="url-${m.id}" value="${escHtml(m.stream_url || "")}" onkeydown="if(event.key==='Enter') saveLink(${m.id})" placeholder="Paste Server 1 Embed URL (https://...)" class="flex-1 px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-700 focus:border-purple-500 outline-none text-xs text-white" />
+            <button onclick="saveLink(${m.id})" class="px-4 py-1.5 rounded-lg bg-gradient-to-r from-[#9D00FF] to-fuchsia-600 hover:opacity-90 text-xs font-bold text-white">Save Link</button>
           </div>
-        </div>`).join("") : '<p class="text-slate-500 text-sm py-4">No matches yet. Click "Auto-Fetch Today&apos;s Matches" above!</p>';
+        </div>`;
+      }).join("") : '<p class="text-slate-500 text-sm py-6 text-center bg-slate-900/50 rounded-xl border border-slate-800">No matches in this filter. Switch day tab, toggle "Show Ended", or click "Auto-Fetch Matches".</p>';
+    }
+
+    function startClock() {
+      const el = document.getElementById("admin-gmt-clock");
+      if (!el) return;
+      const tick = () => {
+        const now = new Date();
+        const p2 = n => String(n).padStart(2, "0");
+        const liveCount = (window.ADMIN_ALL_ROWS || []).filter(m => m.is_live).length;
+        const liveBadge = liveCount
+          ? '<span class="ml-2 px-2 py-0.5 rounded-full bg-red-500/20 text-red-400 text-[11px] font-extrabold animate-pulse">● ' + liveCount + ' LIVE</span>'
+          : '<span class="ml-2 px-2 py-0.5 rounded bg-slate-800 text-slate-400 text-[11px]">' + (window.ADMIN_ALL_ROWS || []).length + ' total synced</span>';
+        el.innerHTML = '<span>🕒 Current GMT Time' + liveBadge + '</span><span class="font-mono text-white">' +
+          p2(now.getUTCDate()) + '/' + p2(now.getUTCMonth() + 1) + '/' + now.getUTCFullYear() + ' ' +
+          p2(now.getUTCHours()) + ':' + p2(now.getUTCMinutes()) + ':' + p2(now.getUTCSeconds()) + ' GMT</span>';
+      };
+      tick();
+      setInterval(tick, 1000);
+    }
+
+    async function loadAll(forceEnded) {
+      await adminSyncEndedCache(!!forceEnded);
+      const { data: rows } = await sb.from("us_matches").select("*").order("id", { ascending: false });
+      const allRows = rows || [];
+      await adminAutoCleanOldDb(allRows);
+      window.ADMIN_ALL_ROWS = allRows;
+      if (window.adminDayFilter === "today" && !getRowsForDay("today").length && getRowsForDay("tomorrow").length) {
+        window.adminDayFilter = "tomorrow";
+      }
+      renderAdminMatches();
 
       const { data: cs } = await sb.from("us_channels").select("*").order("id", { ascending: false });
       document.getElementById("channels-list").innerHTML = (cs || []).map(c => `
         <div class="flex items-center justify-between p-3 bg-slate-900 border border-slate-800 rounded-lg text-sm">
-          <div><span class="font-bold text-white">${c.name}</span> <span class="text-xs text-slate-400">(${c.country})</span></div>
+          <div><span class="font-bold text-white">${escHtml(c.name)}</span> <span class="text-xs text-slate-400">(${escHtml(c.country)})</span></div>
           <button onclick="delChannel(${c.id})" class="px-2.5 py-1 rounded bg-red-500/20 text-red-400 text-xs">Delete</button>
         </div>`).join("");
     }
@@ -416,220 +678,10 @@ async function loadAll() {
     async function delMatch(id) { await sb.from("us_matches").delete().eq("id", id); loadAll(); }
     async function delChannel(id) { await sb.from("us_channels").delete().eq("id", id); loadAll(); }
 
+    startClock();
+    loadTeamLogos();
     loadAll();
+    setInterval(() => loadAll(), 5 * 60 * 1000);
   </script>
-
-<!-- ADMIN_FILTER_HELPER -->
-<script>
-window.adminSportFilter = "all";
-window.ADMIN_ENDED_KEYS = new Set();
-window.ADMIN_ENDED_FETCHED_AT = 0;
-window.ADMIN_ENDED_COUNT = 0;
-
-function adminNormTitle(s) {
-  return String(s || "")
-    .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
-    .replace(/\s+@\s+|\s+at\s+|\s+vs\.?\s+|\s+v\s+/gi, " VS ")
-    .replace(/[^a-zA-Z0-9 ]+/g, " ")
-    .replace(/\s+/g, " ")
-    .trim().toUpperCase();
-}
-
-function adminParseGmtTs(mt) {
-  const m = String(mt || "").trim().match(/(\d{2})\/(\d{2})\/(\d{2,4})\s+(\d{2}):(\d{2})/);
-  if (!m) return null;
-  const yy = m[3].length === 2 ? 2000 + +m[3] : +m[3];
-  return Date.UTC(yy, +m[2] - 1, +m[1], +m[4], +m[5]);
-}
-
-async function adminSyncEndedCache(force) {
-  if (!force && Date.now() - window.ADMIN_ENDED_FETCHED_AT < 180000 && window.ADMIN_ENDED_KEYS.size) return;
-  const now = new Date();
-  const today0 = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
-  const fmt = ms => {
-    const d = new Date(ms);
-    return d.getUTCFullYear() + String(d.getUTCMonth() + 1).padStart(2, "0") + String(d.getUTCDate()).padStart(2, "0");
-  };
-  const days = [fmt(today0 - 86400000), fmt(today0)];
-  const feeds = (typeof ESPN_FEEDS !== "undefined" ? ESPN_FEEDS : []).map(f => f.url);
-  const ended = new Set();
-  await Promise.allSettled(feeds.flatMap(u => days.map(async d => {
-    try {
-      const r = await fetch(u + (u.includes("?") ? "&" : "?") + "dates=" + d);
-      if (!r.ok) return;
-      const data = await r.json();
-      (data.events || []).forEach(ev => {
-        const comp = ev.competitions?.[0];
-        const st = ev.status?.type || comp?.status?.type || {};
-        if (!st.completed && st.state !== "post") return;
-        const cs = comp?.competitors || [];
-        const h = cs.find(c => c.homeAway === "home") || cs[0];
-        const a = cs.find(c => c.homeAway === "away") || cs[1];
-        const hn = h?.team?.displayName || h?.athlete?.displayName || "";
-        const an = a?.team?.displayName || a?.athlete?.displayName || "";
-        if (hn && an) {
-          ended.add(adminNormTitle(hn + " VS " + an));
-          ended.add(adminNormTitle(an + " VS " + hn));
-        }
-        if (ev.name) ended.add(adminNormTitle(ev.name));
-      });
-    } catch (e) {}
-  })));
-  window.ADMIN_ENDED_KEYS = ended;
-  window.ADMIN_ENDED_FETCHED_AT = Date.now();
-}
-
-async function adminAutoCleanOldDb(rows) {
-  const now = new Date();
-  const cutoff = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()) - 86400000;
-  const oldIds = rows.filter(m => {
-    const ts = adminParseGmtTs(m.match_time);
-    return ts !== null && ts < cutoff;
-  }).map(m => m.id);
-  if (oldIds.length && typeof sb !== "undefined") {
-    await sb.from("us_matches").delete().in("id", oldIds);
-  }
-}
-
-function adminIsEnded(m) {
-  const key = adminNormTitle(m.title);
-  if (key && window.ADMIN_ENDED_KEYS.has(key)) return true;
-  const ts = adminParseGmtTs(m.match_time);
-  if (ts === null) return false;
-  const sp = String(m.sport || "").toLowerCase();
-  const maxDurMs = sp === "football" ? (2.5 * 3600000) : (3.5 * 3600000);
-  return (Date.now() - ts) > maxDurMs;
-}
-
-function adminRemoveEnded(rows) {
-  const active = rows.filter(m => !adminIsEnded(m));
-  active.sort((a, b) => {
-    if (a.is_live && !b.is_live) return -1;
-    if (!a.is_live && b.is_live) return 1;
-    const ta = adminParseGmtTs(a.match_time) || 9e15;
-    const tb = adminParseGmtTs(b.match_time) || 9e15;
-    return ta - tb;
-  });
-  return active;
-}
-
-function adminFormatDateTime(mt) {
-  let s = String(mt || "TBA").trim();
-  s = s.replace(/^(\d{4})-(\d{2})-(\d{2})/, "$3/$2/$1");
-  s = s.replace(/^(\d{2})\/(\d{2})\/(\d{2})(?=\s|$)/, "$1/$2/20$3");
-  if (s !== "TBA" && !s.toUpperCase().includes("GMT")) s += " GMT";
-  const ts = adminParseGmtTs(s);
-  if (ts !== null) {
-    const diffMin = Math.round((ts - Date.now()) / 60000);
-    if (diffMin > 0 && diffMin <= 1440) {
-      const h = Math.floor(diffMin / 60);
-      const min = diffMin % 60;
-      s += " • ⏳ in " + (h ? h + "h " : "") + min + "m";
-    } else if (diffMin <= 0 && diffMin >= -210) {
-      s += " • 🔴 LIVE NOW";
-    }
-  }
-  return s;
-}
-
-function adminStartGmtClock() {
-  const container = document.getElementById("matches-list");
-  if (!container || document.getElementById("admin-gmt-clock")) return;
-  const clock = document.createElement("div");
-  clock.id = "admin-gmt-clock";
-  clock.className = "mb-3 px-4 py-2.5 rounded-xl bg-slate-900 border border-teal-500/40 flex items-center justify-between gap-2 text-xs sm:text-sm font-bold text-teal-300";
-  const filters = document.getElementById("admin-sport-filters");
-  container.parentNode.insertBefore(clock, filters || container);
-  const tick = () => {
-    const now = new Date();
-    const p2 = n => String(n).padStart(2, "0");
-    const endedBadge = window.ADMIN_ENDED_COUNT
-      ? '<span class="ml-2 px-2 py-0.5 rounded bg-slate-800 text-slate-400 text-[11px]">🧹 ' + window.ADMIN_ENDED_COUNT + ' ended hidden</span>'
-      : "";
-    clock.innerHTML = '<span>🕒 Current GMT Time' + endedBadge + '</span><span class="font-mono text-white">' +
-      p2(now.getUTCDate()) + '/' + p2(now.getUTCMonth() + 1) + '/' + now.getUTCFullYear() + ' ' +
-      p2(now.getUTCHours()) + ':' + p2(now.getUTCMinutes()) + ':' + p2(now.getUTCSeconds()) + ' GMT</span>';
-  };
-  tick();
-  setInterval(tick, 1000);
-}
-
-function adminGetCategory(m) {
-  const txt = (String(m.sport || "") + " " + String(m.league || "")).toLowerCase();
-  if (txt.includes("ufc") || txt.includes("mma") || txt.includes("fight") || txt.includes("boxing")) return "ufc";
-  if (txt.includes("nfl") || txt.includes("american-football") || txt.includes("american football")) return "nfl";
-  if (txt.includes("nba") || txt.includes("basketball")) return "nba";
-  if (txt.includes("nhl") || txt.includes("hockey")) return "nhl";
-  if (txt.includes("mlb") || txt.includes("baseball")) return "mlb";
-  if (txt.includes("soccer") || txt.includes("football") || txt.includes("premier") || txt.includes("liga") || txt.includes("champions") || txt.includes("efl") || txt.includes("fa cup")) return "soccer";
-  return "other";
-}
-
-function adminFilterMatches(list) {
-  if (window.adminSportFilter === "all") return list;
-  return list.filter(m => adminGetCategory(m) === window.adminSportFilter);
-}
-
-function setAdminSportFilter(cat) {
-  window.adminSportFilter = cat;
-  if (typeof loadAll === "function") loadAll();
-}
-
-function adminRenderSportFilters(list) {
-  const container = document.getElementById("matches-list");
-  if (!container) return;
-  let bar = document.getElementById("admin-sport-filters");
-  if (!bar) {
-    bar = document.createElement("div");
-    bar.id = "admin-sport-filters";
-    bar.className = "flex flex-wrap items-center gap-2 mb-4";
-    container.parentNode.insertBefore(bar, container);
-  }
-  adminStartGmtClock();
-  const counts = { all: list.length, soccer: 0, nba: 0, nfl: 0, ufc: 0, nhl: 0 };
-  list.forEach(m => {
-    const c = adminGetCategory(m);
-    if (counts[c] !== undefined) counts[c]++;
-  });
-  const cats = [
-    { id: "all", label: "All Active" },
-    { id: "soccer", label: "⚽ Soccer" },
-    { id: "nba", label: "🏀 NBA" },
-    { id: "nfl", label: "🏈 NFL" },
-    { id: "ufc", label: "🥊 UFC" },
-    { id: "nhl", label: "🏒 NHL" }
-  ];
-  bar.innerHTML = cats.map(c => {
-    const active = window.adminSportFilter === c.id;
-    const cls = active
-      ? "px-3.5 py-1.5 rounded-lg text-xs font-bold bg-teal-500 text-slate-950 transition"
-      : "px-3.5 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 transition";
-    return '<button onclick="setAdminSportFilter(\'' + c.id + '\')" class="' + cls + '">' + c.label + ' (' + counts[c.id] + ')</button>';
-  }).join("");
-}
-
-setInterval(() => {
-  if (typeof loadAll === "function") loadAll();
-}, 5 * 60 * 1000);
-
-window.addEventListener("DOMContentLoaded", () => {
-  adminStartGmtClock();
-  document.querySelectorAll("div, section").forEach(el => {
-    if (
-      el.isConnected && el.textContent &&
-      el.textContent.includes("Today's Matches (Auto-Fetch)") &&
-      !el.textContent.includes("STREAMPULSE ADMIN") &&
-      !el.querySelector("#matches-list")
-    ) {
-      let target = el;
-      while (target.parentElement && target.parentElement.tagName !== "BODY" && !target.parentElement.textContent.includes("STREAMPULSE ADMIN")) {
-        target = target.parentElement;
-      }
-      target.remove();
-    }
-  });
-});
-</script>
-<!-- /ADMIN_FILTER_HELPER -->
 </body>
 </html>
