@@ -58,6 +58,7 @@
     <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
       <h1 class="text-2xl font-black text-white">STREAM<span class="text-fuchsia-400">PULSE</span> ADMIN</h1>
       <div class="flex flex-wrap items-center gap-2">
+        <button onclick="toggleCustomMatchForm()" class="px-3.5 py-2 rounded-lg bg-red-600/90 hover:bg-red-500 text-xs font-bold text-white shadow-lg">🥊 + Add Match</button>
         <button id="btn-fetch" onclick="autoFetchMatches()" class="px-4 py-2 rounded-lg bg-gradient-to-r from-[#9D00FF] to-pink-600 hover:opacity-90 text-xs font-bold text-white shadow-lg">
           🔄 Auto-Fetch Matches
         </button>
@@ -69,6 +70,36 @@
     </div>
 
     <div id="status-bar" class="hidden p-3 rounded-lg bg-slate-900 border border-fuchsia-500/40 text-xs text-fuchsia-300"></div>
+    <div id="custom-match-box" class="hidden bg-slate-900 border border-purple-500/50 rounded-xl p-4 space-y-3 shadow-[0_0_24px_rgba(157,0,255,0.18)]">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-black text-fuchsia-400">🥊 + Add Custom Match (Boxing / UFC / Any Sport)</h2>
+        <button onclick="toggleCustomMatchForm()" class="text-xs text-slate-400 hover:text-white font-bold">✕ Close</button>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-2.5">
+        <select id="m-sport" onchange="syncCustomLeague()" class="p-2.5 rounded-lg bg-slate-800 border border-slate-700 text-xs text-white font-bold">
+          <option value="boxing" selected>🥊 Boxing</option>
+          <option value="fight">🥊 UFC / MMA</option>
+          <option value="football">⚽ Football / MLS</option>
+          <option value="basketball">🏀 NBA</option>
+          <option value="american-football">🏈 NFL</option>
+          <option value="ncaa">🎓 NCAA</option>
+          <option value="hockey">🏒 NHL</option>
+          <option value="tennis">🎾 Tennis</option>
+          <option value="baseball">⚾ MLB</option>
+        </select>
+        <input id="m-league" value="Boxing" placeholder="League / Card (e.g. Boxing, WBC Title, UFC 312)" class="p-2.5 rounded-lg bg-slate-800 border border-slate-700 text-xs text-white" />
+        <input id="m-time" placeholder="DD/MM/YYYY HH:MM GMT" class="p-2.5 rounded-lg bg-slate-800 border border-slate-700 text-xs text-white font-mono" />
+        <input id="m-title" placeholder="Match Title (e.g. Tyson Fury vs Oleksandr Usyk)" class="p-2.5 rounded-lg bg-slate-800 border border-slate-700 text-xs text-white md:col-span-2" />
+        <label class="flex items-center gap-2 px-3 py-2 rounded-lg bg-slate-800 border border-slate-700 text-xs text-slate-200 cursor-pointer">
+          <input id="m-live" type="checkbox" class="accent-fuchsia-500" />
+          <span class="font-bold">🔴 Set LIVE immediately</span>
+        </label>
+        <input id="m-url" placeholder="Stream Embed URL (optional — https://...)" class="p-2.5 rounded-lg bg-slate-800 border border-slate-700 text-xs text-white md:col-span-3" />
+      </div>
+      <div class="flex justify-end">
+        <button onclick="addCustomMatch()" class="px-5 py-2 rounded-lg bg-gradient-to-r from-[#9D00FF] to-pink-600 hover:opacity-90 font-bold text-xs text-white">Save &amp; Publish Match</button>
+      </div>
+    </div>
 
     <div id="admin-gmt-clock" class="px-4 py-2.5 rounded-xl bg-slate-900 border border-purple-500/40 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm font-bold text-purple-300"></div>
 
@@ -120,6 +151,7 @@
       { sport: "tennis", league: "ATP Tennis", url: "https://site.api.espn.com/apis/site/v2/sports/tennis/atp/scoreboard", isTennis: true },
       { sport: "tennis", league: "WTA Tennis", url: "https://site.api.espn.com/apis/site/v2/sports/tennis/wta/scoreboard", isTennis: true },
       { sport: "fight", league: "UFC", url: "https://site.api.espn.com/apis/site/v2/sports/mma/ufc/scoreboard" },
+      { sport: "boxing", league: "Boxing", url: "https://site.api.espn.com/apis/site/v2/sports/boxing/boxing/scoreboard" },
       { sport: "ncaa", league: "NCAAF", url: "https://site.api.espn.com/apis/site/v2/sports/football/college-football/scoreboard" },
       { sport: "ncaa", league: "NCAAB", url: "https://site.api.espn.com/apis/site/v2/sports/basketball/mens-college-basketball/scoreboard" },
       { sport: "baseball", league: "MLB", url: "https://site.api.espn.com/apis/site/v2/sports/baseball/mlb/scoreboard" }
@@ -131,6 +163,7 @@
       nhl: "https://a.espncdn.com/i/teamlogos/leagues/500/nhl.png",
       mlb: "https://a.espncdn.com/i/teamlogos/leagues/500/mlb.png",
       ufc: "https://a.espncdn.com/i/teamlogos/leagues/500/ufc.png",
+      boxing: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><circle cx='32' cy='32' r='29' fill='%23dc2626' stroke='%239D00FF' stroke-width='4'/><path d='M22 24c0-5 4-8 10-8h6c5 0 9 4 9 9v7c0 6-4 10-10 10h-2v6H23v-6c-3-2-5-5-5-9v-3c0-3 2-6 4-6z' fill='%23ffffff'/><rect x='23' y='44' width='12' height='5' rx='2' fill='%231e293b'/></svg>",
       mls: "https://a.espncdn.com/i/teamlogos/leagues/500/mls.png",
       ncaa: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><circle cx='32' cy='32' r='29' fill='%230066cc' stroke='%239D00FF' stroke-width='4'/><text x='32' y='38' text-anchor='middle' font-family='Arial,sans-serif' font-weight='900' font-size='17' fill='%23ffffff'>NCAA</text></svg>",
       premier: "https://a.espncdn.com/i/leaguelogos/soccer/500/23.png",
@@ -211,6 +244,7 @@
       if (txt.includes("nfl") || txt.includes("american-football")) return LEAGUE_LOGOS.nfl;
       if (txt.includes("nhl") || txt.includes("hockey")) return LEAGUE_LOGOS.nhl;
       if (txt.includes("mlb") || txt.includes("baseball")) return LEAGUE_LOGOS.mlb;
+      if (txt.includes("boxing")) return LEAGUE_LOGOS.boxing;
       if (txt.includes("ufc") || txt.includes("fight") || txt.includes("mma")) return LEAGUE_LOGOS.ufc;
       if (txt.includes("champions")) return LEAGUE_LOGOS.ucl;
       if (txt.includes("liga")) return LEAGUE_LOGOS.laliga;
@@ -467,7 +501,8 @@
       if (txt.includes("tennis") || txt.includes("atp") || txt.includes("wta")) return "tennis";
       if (txt.includes("ncaa")) return "ncaa";
       if (txt.includes("mls") || txt.includes("major league soccer")) return "mls";
-      if (txt.includes("ufc") || txt.includes("mma") || txt.includes("fight") || txt.includes("boxing")) return "ufc";
+      if (txt.includes("boxing")) return "boxing";
+      if (txt.includes("ufc") || txt.includes("mma") || txt.includes("fight")) return "ufc";
       if (txt.includes("nfl") || txt.includes("american-football")) return "nfl";
       if (txt.includes("nba") || txt.includes("basketball")) return "nba";
       if (txt.includes("nhl") || txt.includes("hockey")) return "nhl";
@@ -551,7 +586,7 @@
       }
 
       const dayRows = getRowsForDay(window.adminDayFilter);
-      const sportCounts = { all: dayRows.length, soccer: 0, mls: 0, nba: 0, nfl: 0, ncaa: 0, nhl: 0, tennis: 0, ufc: 0, mlb: 0 };
+      const sportCounts = { all: dayRows.length, soccer: 0, mls: 0, nba: 0, nfl: 0, ncaa: 0, nhl: 0, tennis: 0, ufc: 0, boxing: 0, mlb: 0 };
       dayRows.forEach(m => {
         const c = adminGetCategory(m);
         if (sportCounts[c] !== undefined) sportCounts[c]++;
@@ -567,6 +602,7 @@
         { id: "nhl", label: "🏒 NHL" },
         { id: "tennis", label: "🎾 Tennis" },
         { id: "ufc", label: "🥊 UFC" },
+        { id: "boxing", label: "🥊 Boxing" },
         { id: "mlb", label: "⚾ MLB" }
       ];
       document.getElementById("admin-sport-filters").innerHTML = cats.map(c =>
@@ -655,6 +691,45 @@
           <div><span class="font-bold text-white">${escHtml(c.name)}</span> <span class="text-xs text-slate-400">(${escHtml(c.country)})</span></div>
           <button onclick="delChannel(${c.id})" class="px-2.5 py-1 rounded bg-red-500/20 text-red-400 text-xs">Delete</button>
         </div>`).join("");
+    }
+
+
+    function toggleCustomMatchForm() {
+      const box = document.getElementById("custom-match-box");
+      if (!box) return;
+      box.classList.toggle("hidden");
+      const tInput = document.getElementById("m-time");
+      if (tInput && !tInput.value) {
+        const now = new Date();
+        const p2 = n => String(n).padStart(2, "0");
+        tInput.value = p2(now.getUTCDate()) + "/" + p2(now.getUTCMonth() + 1) + "/" + now.getUTCFullYear() + " 21:00 GMT";
+      }
+    }
+
+    function syncCustomLeague() {
+      const map = { boxing: "Boxing", fight: "UFC", football: "Premier League", basketball: "NBA", "american-football": "NFL", ncaa: "NCAAF", hockey: "NHL", tennis: "ATP Tennis", baseball: "MLB" };
+      const sp = document.getElementById("m-sport").value;
+      document.getElementById("m-league").value = map[sp] || "Boxing";
+    }
+
+    async function addCustomMatch() {
+      const title = document.getElementById("m-title").value.trim();
+      const sport = document.getElementById("m-sport").value;
+      const league = document.getElementById("m-league").value.trim() || "Boxing";
+      const match_time = document.getElementById("m-time").value.trim();
+      const stream_url = document.getElementById("m-url").value.trim();
+      const is_live = document.getElementById("m-live").checked;
+      if (!title || !match_time) return alert("Match Title & GMT Time are required!");
+      const { error } = await sb.from("us_matches").insert([{
+        title, sport, league, match_time, is_live, stream_url, server2_url: ""
+      }]);
+      if (error) return alert("Error saving match: " + error.message);
+      document.getElementById("m-title").value = "";
+      document.getElementById("m-url").value = "";
+      document.getElementById("m-live").checked = false;
+      document.getElementById("custom-match-box").classList.add("hidden");
+      setStatus("✅ Added custom match: " + title + " (" + league + ")");
+      loadAll();
     }
 
     async function saveLink(id) {

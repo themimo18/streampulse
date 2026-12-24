@@ -857,7 +857,7 @@ function csJumpToSport(sport) {
     const SPORT_LABELS = {
       all: "All Sports", football: "Football", basketball: "NBA",
       "american-football": "NFL", hockey: "NHL", fight: "UFC / Boxing",
-      baseball: "MLB", "motor-sports": "F1", tennis: "Tennis", ncaa: "NCAA"
+      baseball: "MLB", "motor-sports": "F1", tennis: "Tennis", ncaa: "NCAA", boxing: "Boxing"
     };
 
     async function loadData() {
@@ -871,6 +871,7 @@ const CS_KEEP_MATCH = (m) => {
   const lg = String(m.league || m.competition || "").toLowerCase();
   if (sp === "tennis") return true;
   if (sp === "ncaa") return true;
+  if (sp === "boxing") return true;
   const tt = String(m.title || m.name || "").toLowerCase();
   if (/saudi|roshn|botola|arab|qatar|uae|egypt/i.test(lg + " " + tt)) return false;
   if (/football|soccer/.test(sp) && !/american/.test(sp)) {
@@ -1884,6 +1885,7 @@ window.addEventListener("load", () => setTimeout(csUpdateNeonLiveBanner, 1200));
     <div id="cs-news-tabs" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px;">
       <button class="cs-news-tab active" data-news-cat="all" onclick="csSetNewsCat('all')">🔥 All</button>
       <button class="cs-news-tab" data-news-cat="ufc" onclick="csSetNewsCat('ufc')">🥊 UFC</button>
+      <button class="cs-news-tab" data-news-cat="boxing" onclick="csSetNewsCat('boxing')">🥊 Boxing</button>
       <button class="cs-news-tab" data-news-cat="nba" onclick="csSetNewsCat('nba')">🏀 NBA</button>
       <button class="cs-news-tab" data-news-cat="nfl" onclick="csSetNewsCat('nfl')">🏈 NFL</button>
       <button class="cs-news-tab" data-news-cat="football" onclick="csSetNewsCat('football')">⚽ Football &amp; MLS</button>
@@ -1922,6 +1924,7 @@ window.addEventListener("load", () => setTimeout(csUpdateNeonLiveBanner, 1200));
 (function () {
   const NEWS_FEEDS = [
     { cat: "ufc", label: "UFC", url: "https://site.api.espn.com/apis/site/v2/sports/mma/ufc/news?limit=10" },
+    { cat: "boxing", label: "Boxing", url: "https://api.rss2json.com/v1/api.json?rss_url=https%3A%2F%2Fwww.espn.com%2Fespn%2Frss%2Fboxing%2Fnews" },
     { cat: "nba", label: "NBA", url: "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/news?limit=10" },
     { cat: "nfl", label: "NFL", url: "https://site.api.espn.com/apis/site/v2/sports/football/nfl/news?limit=10" },
     { cat: "football", label: "Premier League", url: "https://site.api.espn.com/apis/site/v2/sports/soccer/eng.1/news?limit=6" },
@@ -1936,7 +1939,7 @@ window.addEventListener("load", () => setTimeout(csUpdateNeonLiveBanner, 1200));
 
   window.CS_NEWS_FB = "data:image/svg+xml;utf8," + encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 640 360'><rect width='640' height='360' fill='#0f172a'/><text x='320' y='190' text-anchor='middle' fill='#9D00FF' font-family='Arial' font-weight='900' font-size='34'>CRACKSTREAM NEWS</text></svg>");
 
-  const CACHE_KEY = "cs_sports_news_v2";
+  const CACHE_KEY = "cs_sports_news_v4";
   const CACHE_TTL = 10 * 60 * 1000;
   let ALL_NEWS = [];
   let CUR_CAT = "all";
@@ -1959,13 +1962,14 @@ window.addEventListener("load", () => setTimeout(csUpdateNeonLiveBanner, 1200));
   }
 
   function updateTabCounts() {
-    const counts = { all: ALL_NEWS.length, ufc: 0, nba: 0, nfl: 0, football: 0, nhl: 0, ncaa: 0, tennis: 0 };
+    const counts = { all: ALL_NEWS.length, ufc: 0, boxing: 0, nba: 0, nfl: 0, football: 0, nhl: 0, ncaa: 0, tennis: 0 };
     ALL_NEWS.forEach(function (a) {
       if (counts[a.cat] !== undefined) counts[a.cat]++;
     });
     const labels = {
       all: "🔥 All",
       ufc: "🥊 UFC",
+      boxing: "🥊 Boxing",
       nba: "🏀 NBA",
       nfl: "🏈 NFL",
       football: "⚽ Football & MLS",
@@ -2072,21 +2076,25 @@ window.addEventListener("load", () => setTimeout(csUpdateNeonLiveBanner, 1200));
         const r = await fetch(f.url);
         if (!r.ok) return;
         const d = await r.json();
-        (d.articles || []).forEach(function (art) {
-          const headline = String(art.headline || "").trim();
+        (d.articles || d.items || []).forEach(function (art) {
+          const headline = String(art.headline || art.title || "").trim();
           if (!headline) return;
           const key = headline.toLowerCase();
           if (seen.has(key)) return;
           seen.add(key);
+          const cleanDesc = String(art.description || "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+          const pub = art.published || art.lastModified || art.pubDate || "";
+          const img = (art.images && art.images[0] && art.images[0].url) || art.thumbnail || (art.enclosure && art.enclosure.link) || "";
+          const link = (art.links && art.links.web && art.links.web.href) || art.link || "";
           collected.push({
             cat: f.cat,
             label: f.label,
             headline: headline,
-            description: String(art.description || "").trim(),
-            published: art.published || art.lastModified || "",
-            ts: Date.parse(art.published || art.lastModified || "") || 0,
-            img: (art.images && art.images[0] && art.images[0].url) || "",
-            url: (art.links && art.links.web && art.links.web.href) || ""
+            description: cleanDesc,
+            published: pub,
+            ts: Date.parse(pub) || 0,
+            img: img,
+            url: link
           });
         });
       } catch (e) {}
