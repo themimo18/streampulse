@@ -105,7 +105,9 @@ const keepMap = new Map();
 for (const r of existingRows) {
   const dtMs = parseMt(r.match_time);
   const old = dtMs !== null && dtMs < minKeepMs;
-  const badLeague = !KEEP_LEAGUES.has(String(r.league || "").toLowerCase());
+  const spLow = String(r.sport || "").toLowerCase();
+  const isProtected = spLow === "boxing" || spLow === "fight" || Boolean(String(r.stream_url || "").trim());
+  const badLeague = !isProtected && !KEEP_LEAGUES.has(String(r.league || "").toLowerCase());
   const badTitle = String(r.title || "").includes("@") && !r.stream_url;
   if (old || badLeague || badTitle) {
     toDeleteIds.push(r.id);
