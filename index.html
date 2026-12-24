@@ -856,7 +856,7 @@ function csJumpToSport(sport) {
 
     const SPORT_LABELS = {
       all: "All Sports", football: "Football", basketball: "NBA",
-      "american-football": "NFL", hockey: "NHL", fight: "UFC / Boxing",
+      "american-football": "NFL", hockey: "NHL", fight: "UFC / MMA",
       baseball: "MLB", "motor-sports": "F1", tennis: "Tennis", ncaa: "NCAA", boxing: "Boxing"
     };
 
@@ -903,7 +903,7 @@ const CS_KEEP_MATCH = (m) => {
     function setSport(sport) { currentSport = sport; render(); }
 
     function renderSportsPills() {
-      const available = ["all", ...new Set(MATCHES.map(m => m.sport).filter(Boolean))];
+      const available = ["all", ...new Set(["football", "basketball", "american-football", "hockey", "ncaa", "fight", "boxing", "tennis", ...MATCHES.map(m => m.sport).filter(Boolean)])];
       document.getElementById("sport-filters").innerHTML = available.map(s => `
         <button onclick="setSport('${s}')" class="px-3.5 py-1.5 rounded-full text-xs font-semibold transition ${currentSport === s ? "sport-pill-active" : "sport-pill-inactive hover:bg-slate-700"}">
           ${SPORT_LABELS[s] || s.toUpperCase()}
