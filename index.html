@@ -515,29 +515,7 @@ function csJumpToSport(sport) {
   <main class="max-w-6xl w-full mx-auto px-4 py-5 flex-1">
 
     <!-- Video Player Section -->
-    <section id="player-section" class="hidden mb-6">
-      <div class="flex items-center justify-between mb-2">
-        <h2 id="now-playing-title" class="text-base md:text-lg font-bold text-white flex items-center gap-2">
-          <span class="w-2.5 h-2.5 rounded-full bg-red-500 animate-pulse"></span>
-          <span>Live Stream</span>
-        </h2>
-        <div id="cs-schedule-news-row" class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
-      <button onclick="closePlayer()" class="text-xs px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300">Close Player ✕</button>
-      </div>
-
-      <!-- Server Buttons -->
-      <div id="server-buttons" class="flex flex-wrap gap-2 mb-2"></div>
-
-      <div class="relative rounded-xl overflow-hidden border border-slate-800 bg-black shadow-2xl">
-        <div id="player-container" class="aspect-video flex-1 flex items-center justify-center">
-          <p class="text-slate-500 text-sm">Loading stream...</p>
-        </div>
-        <!-- Transparent Smartlink Shield -->
-        <div id="player-ad-shield" onclick="triggerPlayerAd()" style="position:absolute;inset:0;z-index:40;cursor:pointer;background:transparent;"></div>
-      </div>
-
-      <p class="text-xs text-slate-400 mt-2 text-center">Tip: If a stream buffers, switch to another server above.</p>
-    </section>
+    <!-- Player moved to dedicated watch.html -->
 
     <!-- ADSTERRA TOP BANNER SLOT -->
     <div id="ad-top-slot" class="my-3 flex justify-center"></div>
@@ -964,25 +942,17 @@ const CS_KEEP_MATCH = (m) => {
     }
 
     function openMatch(idx) {
-      const m = MATCHES[idx];
+      const m = (typeof idx === "object" && idx) ? idx : (MATCHES[idx] || MATCHES.find(x => String(x.id) === String(idx)));
       if (!m) return;
-      const sec = document.getElementById("player-section");
-      sec.classList.remove("hidden");
-      document.getElementById("now-playing-title").innerHTML = `<span class="w-2.5 h-2.5 rounded-full bg-red-500 animate-pulse"></span><span>${m.title}</span>`;
-      let btns = `<button onclick="setIframe('${m.stream_url}')" class="px-3 py-1 rounded-lg bg-fuchsia-600 text-xs font-semibold text-white">Server 1 HD</button>`;
-      if (m.server2_url) btns += `<button onclick="setIframe('${m.server2_url}')" class="px-3 py-1 rounded-lg bg-slate-800 hover:bg-fuchsia-600 text-xs font-semibold text-white">Server 2</button>`;
-      document.getElementById("server-buttons").innerHTML = btns;
-      if (m.stream_url) { setIframe(m.stream_url); } else { document.getElementById("server-buttons").innerHTML = ""; document.getElementById("player-container").innerHTML = "<p class=\"text-fuchsia-400 text-sm font-semibold\">Stream link will be added 15 mins before kickoff. Refresh soon!</p>"; }
-      sec.scrollIntoView({ behavior: "smooth" });
+      if (m.id != null) {
+        window.location.href = "watch.html?id=" + encodeURIComponent(m.id);
+      } else {
+        window.location.href = "watch.html?title=" + encodeURIComponent(m.title || "Live Stream") + "&url=" + encodeURIComponent(m.stream_url || "");
+      }
     }
 
     function playEmbed(title, url) {
-      const sec = document.getElementById("player-section");
-      sec.classList.remove("hidden");
-      document.getElementById("now-playing-title").innerHTML = `<span class="w-2.5 h-2.5 rounded-full bg-red-500 animate-pulse"></span><span>${title}</span>`;
-      document.getElementById("server-buttons").innerHTML = "";
-      setIframe(url);
-      sec.scrollIntoView({ behavior: "smooth" });
+      window.location.href = "watch.html?title=" + encodeURIComponent(title || "Live TV") + "&url=" + encodeURIComponent(url || "");
     }
 
     function setIframe(url) {

@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+<!-- CS_GA4 -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-5QW0FLXR1H"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-5QW0FLXR1H');
+</script>
+<!-- /CS_GA4 -->
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Watch Live Stream — CrackStream.watch</title>
+  <meta name="robots" content="noindex, follow" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { background: #070b14; color: #f8fafc; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    .brand-grad { background: linear-gradient(90deg, #f472b6, #9D00FF); -webkit-background-clip: text; color: transparent; }
+    .player-shell {
+      border: 1px solid rgba(157, 0, 255, 0.42);
+      box-shadow: 0 0 38px rgba(157, 0, 255, 0.18), 0 20px 50px rgba(0, 0, 0, 0.7);
+    }
+    .srv-active {
+      background: linear-gradient(90deg, #9D00FF, #ec4899) !important;
+      color: #ffffff !important;
+      box-shadow: 0 0 16px rgba(157, 0, 255, 0.55);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+  <div class="bg-gradient-to-r from-[#1e1038] via-[#2b0b3d] to-[#1e1038] border-b border-purple-500/30 text-center py-1.5 px-3 text-xs text-slate-200">
+    ⭐ Press <strong class="text-fuchsia-400">Ctrl+D</strong> (or <strong class="text-fuchsia-400">Cmd+D</strong>) to bookmark <strong class="text-white">crackstream.watch</strong> for instant daily HD sports streams!
+  </div>
+
+  <header class="sticky top-0 z-30 bg-[#070b14]/90 backdrop-blur-md border-b border-slate-800/80">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <a href="/" class="flex items-center gap-2 font-black text-lg md:text-xl tracking-tight">
+        <span class="w-2.5 h-2.5 rounded-full bg-red-500 shadow-[0_0_10px_#ef4444]"></span>
+        <span>Crack<span class="brand-grad">Stream.watch</span></span>
+      </a>
+      <div class="flex items-center gap-2">
+        <a href="/" class="px-3.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-bold text-slate-200 transition">
+          ← Back to Schedule
+        </a>
+        <span class="hidden sm:inline-block px-2.5 py-1 rounded-full text-[11px] font-bold bg-purple-950/70 text-fuchsia-300 border border-purple-500/40">HD 1080p</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-5xl w-full mx-auto px-4 py-5 md:py-7">
+    <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+      <div>
+        <div class="flex flex-wrap items-center gap-2 mb-1.5">
+          <span id="w-league" class="px-2.5 py-0.5 rounded-md text-[11px] font-extrabold uppercase tracking-wider bg-purple-950/80 text-fuchsia-300 border border-purple-500/40">LIVE STREAM</span>
+          <span id="w-status" class="px-2.5 py-0.5 rounded-md text-[11px] font-extrabold bg-slate-800 text-slate-300">Loading...</span>
+          <span id="w-time" class="text-xs text-slate-400 font-mono"></span>
+        </div>
+        <h1 id="w-title" class="text-xl md:text-2xl font-black text-white tracking-tight">Loading match...</h1>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="reloadStream()" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-bold text-slate-200 transition">🔄 Reload</button>
+        <button id="btn-share" onclick="copyWatchLink()" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-purple-500/40 text-xs font-bold text-fuchsia-300 transition">🔗 Share</button>
+      </div>
+    </div>
+
+    <div id="server-buttons" class="flex flex-wrap items-center gap-2 mb-3"></div>
+
+    <div class="player-shell relative w-full aspect-video rounded-2xl overflow-hidden bg-black">
+      <div id="player-container" class="w-full h-full flex flex-col items-center justify-center text-center p-6">
+        <div class="w-9 h-9 rounded-full border-2 border-purple-500 border-t-transparent animate-spin mb-3"></div>
+        <p class="text-slate-400 text-sm font-semibold">Loading HD stream...</p>
+      </div>
+      <div id="player-ad-shield" onclick="triggerPlayerAd()" style="display:none;position:absolute;inset:0;z-index:40;cursor:pointer;background:transparent;"></div>
+    </div>
+
+    <div class="mt-3 p-3 rounded-xl bg-slate-900/70 border border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
+      <span>💡 <strong class="text-slate-200">Tip:</strong> If a stream buffers or pauses, switch to <strong class="text-fuchsia-300">Server 2</strong> or click <strong class="text-white">Reload</strong> above.</span>
+      <span class="text-slate-500">Works on Mobile, Desktop &amp; Smart TV</span>
+    </div>
+
+    <section class="mt-8">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="text-base md:text-lg font-extrabold text-white flex items-center gap-2">
+          <span>🔥</span> More Live &amp; Upcoming Matches
+        </h2>
+        <a href="/" class="text-xs font-bold text-fuchsia-400 hover:text-fuchsia-300">View Full Schedule →</a>
+      </div>
+      <div id="more-matches" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div class="p-4 rounded-xl bg-slate-900/60 border border-slate-800 text-xs text-slate-500">Loading schedule...</div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="border-t border-slate-800/80 py-5 px-4 text-center text-xs text-slate-500">
+    CrackStream.watch — Free HD Live Sports Streams (NFL, NBA, Premier League, UFC, Boxing, NCAA, NHL, Tennis). All streams are hosted by third-party providers.
+  </footer>
+
+  <script>
+    const SB_URL = "https://uwyljkxcfcqmteltjzxu.supabase.co";
+    const SB_KEY = "sb_publishable_5E_ajIPbGSP0Kx9a_LJJXQ_xiG4Jahx";
+    const SMARTLINK = "https://budgetezy.org/4/2fb4c68a887e894f3bc34cfc50187156";
+    const HEADERS = { apikey: SB_KEY, Authorization: "Bearer " + SB_KEY };
+
+    const params = new URLSearchParams(window.location.search);
+    const matchId = params.get("id");
+    const directTitle = params.get("title");
+    const directUrl = params.get("url");
+
+    let currentMatch = null;
+    let activeStreamUrl = "";
+    let cdTimer = null;
+
+    function escH(s) {
+      return String(s || "").replace(/[&<>"']/g, function (c) {
+        return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+      });
+    }
+
+    function parseMt(mt) {
+      const m = String(mt || "").match(/(\d{2})\/(\d{2})\/(\d{2,4})(?:\s+(\d{2}):(\d{2}))?/);
+      if (!m) return null;
+      const yy = m[3].length === 2 ? 2000 + Number(m[3]) : Number(m[3]);
+      return Date.UTC(yy, Number(m[2]) - 1, Number(m[1]), Number(m[4] || 0), Number(m[5] || 0));
+    }
+
+    function fmtCountdown(diffMs) {
+      if (diffMs <= 0) return "STARTING SOON";
+      const totalMin = Math.floor(diffMs / 60000);
+      const h = Math.floor(totalMin / 60);
+      const m = totalMin % 60;
+      const s = Math.floor((diffMs % 60000) / 1000);
+      if (h > 0) return h + "h " + m + "m " + s + "s";
+      return m + "m " + s + "s";
+    }
+
+    function setIframe(url, btnIdx) {
+      activeStreamUrl = url;
+      document.querySelectorAll(".srv-btn").forEach(function (b, i) {
+        if (i === btnIdx) b.classList.add("srv-active");
+        else b.classList.remove("srv-active");
+      });
+      document.getElementById("player-container").innerHTML =
+        '<iframe src="' + escH(url) + '" class="w-full h-full border-0" allowfullscreen allow="autoplay; encrypted-media; fullscreen" referrerpolicy="no-referrer"></iframe>';
+      const shield = document.getElementById("player-ad-shield");
+      if (shield && SMARTLINK) shield.style.display = "block";
+    }
+
+    function showWaitingBox(mt) {
+      const shield = document.getElementById("player-ad-shield");
+      if (shield) shield.style.display = "none";
+      const ms = parseMt(mt);
+      const box = document.getElementById("player-container");
+      box.innerHTML =
+        '<div class="max-w-md space-y-3">' +
+          '<div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-purple-950/80 border border-purple-500/40 text-fuchsia-300 text-xs font-extrabold">⏳ STREAM PREPARING</div>' +
+          '<p class="text-white text-base md:text-lg font-bold">Stream link will be added 15 mins before kickoff.</p>' +
+          (ms ? '<p id="w-cd-big" class="text-fuchsia-400 font-mono text-sm font-bold"></p>' : '') +
+          '<button onclick="loadMatch()" class="mt-2 px-4 py-2 rounded-xl bg-gradient-to-r from-[#9D00FF] to-pink-600 hover:opacity-90 text-xs font-extrabold text-white shadow-lg">🔄 Check for Stream Now</button>' +
+        '</div>';
+      if (ms) {
+        const tick = function () {
+          const el = document.getElementById("w-cd-big");
+          if (el) el.textContent = "Kickoff countdown: " + fmtCountdown(ms - Date.now());
+        };
+        tick();
+        if (cdTimer) clearInterval(cdTimer);
+        cdTimer = setInterval(tick, 1000);
+      }
+    }
+
+    function renderMatch(m) {
+      currentMatch = m;
+      const title = m.title || "Live Stream";
+      document.title = title + " Live Stream — CrackStream.watch";
+      document.getElementById("w-title").textContent = title;
+      document.getElementById("w-league").textContent = m.league || m.sport || "LIVE SPORTS";
+      document.getElementById("w-time").textContent = m.match_time ? ("🕒 " + m.match_time) : "";
+
+      const st = document.getElementById("w-status");
+      if (m.is_live) {
+        st.className = "px-2.5 py-0.5 rounded-md text-[11px] font-extrabold bg-red-600/20 text-red-400 border border-red-500/40 animate-pulse";
+        st.textContent = "● LIVE NOW";
+      } else {
+        st.className = "px-2.5 py-0.5 rounded-md text-[11px] font-extrabold bg-sky-500/15 text-sky-300 border border-sky-400/30";
+        st.textContent = "UPCOMING";
+      }
+
+      const servers = [];
+      if (m.stream_url && String(m.stream_url).trim()) servers.push({ label: "⚡ Server 1 HD", url: String(m.stream_url).trim() });
+      if (m.server2_url && String(m.server2_url).trim()) servers.push({ label: "⚡ Server 2 HD", url: String(m.server2_url).trim() });
+
+      const btnWrap = document.getElementById("server-buttons");
+      if (servers.length) {
+        btnWrap.innerHTML = servers.map(function (s, i) {
+          return '<button type="button" onclick="setIframe(' + JSON.stringify(s.url) + ', ' + i + ')" class="srv-btn px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-extrabold text-slate-200 transition">' + s.label + '</button>';
+        }).join("");
+        setIframe(servers[0].url, 0);
+      } else {
+        btnWrap.innerHTML = "";
+        showWaitingBox(m.match_time);
+      }
+    }
+
+    async function loadMatch() {
+      if (matchId) {
+        try {
+          const res = await fetch(SB_URL + "/rest/v1/us_matches?id=eq." + encodeURIComponent(matchId) + "&select=*", { headers: HEADERS });
+          const rows = await res.json();
+          if (Array.isArray(rows) && rows[0]) {
+            renderMatch(rows[0]);
+            return;
+          }
+        } catch (e) {}
+      }
+      if (directUrl || directTitle) {
+        renderMatch({
+          title: directTitle || "Live TV Channel",
+          league: "24/7 LIVE TV",
+          is_live: true,
+          match_time: "",
+          stream_url: directUrl || "",
+          server2_url: ""
+        });
+        return;
+      }
+      document.getElementById("w-title").textContent = "Match not found";
+      document.getElementById("player-container").innerHTML =
+        '<div class="space-y-3"><p class="text-slate-300 text-sm font-bold">This match link has expired or does not exist.</p><a href="/" class="inline-block px-4 py-2 rounded-xl bg-gradient-to-r from-[#9D00FF] to-pink-600 text-xs font-extrabold text-white">← Return to Live Schedule</a></div>';
+    }
+
+    async function loadMoreMatches() {
+      try {
+        const res = await fetch(SB_URL + "/rest/v1/us_matches?select=id,title,league,sport,match_time,is_live&order=is_live.desc,id.desc&limit=60", { headers: HEADERS });
+        const rows = await res.json();
+        const now = Date.now();
+        const filtered = (Array.isArray(rows) ? rows : []).filter(function (r) {
+          if (matchId && String(r.id) === String(matchId)) return false;
+          const ms = parseMt(r.match_time);
+          if (ms && !r.is_live && now > ms + 3 * 3600 * 1000) return false;
+          return true;
+        });
+        filtered.sort(function (a, b) {
+          if (Boolean(a.is_live) !== Boolean(b.is_live)) return a.is_live ? -1 : 1;
+          return (parseMt(a.match_time) || 9e15) - (parseMt(b.match_time) || 9e15);
+        });
+        const top = filtered.slice(0, 6);
+        const box = document.getElementById("more-matches");
+        if (!top.length) {
+          box.innerHTML = '<div class="col-span-full p-4 rounded-xl bg-slate-900/60 border border-slate-800 text-xs text-slate-400">Check the <a href="/" class="text-fuchsia-400 underline">homepage schedule</a> for all upcoming matches.</div>';
+          return;
+        }
+        box.innerHTML = top.map(function (r) {
+          const badge = r.is_live
+            ? '<span class="px-2 py-0.5 rounded bg-red-600/20 text-red-400 border border-red-500/40 text-[10px] font-extrabold whitespace-nowrap">● LIVE</span>'
+            : '<span class="text-[11px] text-amber-300 font-mono whitespace-nowrap">' + escH((r.match_time || "").slice(11)) + '</span>';
+          return '<a href="watch.html?id=' + encodeURIComponent(r.id) + '" class="p-3.5 rounded-xl bg-slate-900/80 hover:bg-slate-800/90 border border-slate-800 hover:border-purple-500/60 transition flex items-center justify-between gap-3">' +
+            '<div class="min-w-0"><div class="text-[10px] font-extrabold uppercase text-fuchsia-400 mb-0.5">' + escH(r.league || r.sport || "Sports") + '</div>' +
+            '<div class="text-sm font-bold text-white truncate">' + escH(r.title) + '</div></div>' +
+            badge + '</a>';
+        }).join("");
+      } catch (e) {}
+    }
+
+    function reloadStream() {
+      if (activeStreamUrl) setIframe(activeStreamUrl, 0);
+      else loadMatch();
+    }
+
+    function copyWatchLink() {
+      navigator.clipboard.writeText(window.location.href).then(function () {
+        const b = document.getElementById("btn-share");
+        b.textContent = "✅ Copied!";
+        setTimeout(function () { b.textContent = "🔗 Share"; }, 2000);
+      }).catch(function () {});
+    }
+
+    function triggerPlayerAd() {
+      if (SMARTLINK) window.open(SMARTLINK, "_blank");
+      const shield = document.getElementById("player-ad-shield");
+      if (shield) {
+        shield.style.display = "none";
+        setTimeout(function () { shield.style.display = "block"; }, 10 * 60 * 1000);
+      }
+    }
+
+    loadMatch();
+    loadMoreMatches();
+  </script>
+  <script data-cfasync="false" src="https://czernik.org/14/dac6031bda2a9d3c0435075faef71447"></script>
+</body>
+</html>
