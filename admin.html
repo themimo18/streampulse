@@ -766,5 +766,242 @@
     loadAll();
     setInterval(() => loadAll(), 5 * 60 * 1000);
   </script>
+<!-- CS_ADMIN_NEON_LIVE_START -->
+<style>
+  @keyframes csAdminNeonPulse {
+    0%, 100% {
+      border-color: #ff2a85 !important;
+      box-shadow: 0 0 14px rgba(255, 42, 133, 0.55), 0 0 28px rgba(157, 0, 255, 0.35), inset 0 0 14px rgba(157, 0, 255, 0.18) !important;
+    }
+    50% {
+      border-color: #d946ef !important;
+      box-shadow: 0 0 26px rgba(255, 42, 133, 0.92), 0 0 46px rgba(157, 0, 255, 0.65), inset 0 0 22px rgba(255, 42, 133, 0.25) !important;
+    }
+  }
+  .cs-admin-live-card {
+    background: linear-gradient(135deg, rgba(59, 7, 100, 0.65) 0%, rgba(131, 24, 67, 0.38) 55%, rgba(15, 23, 42, 0.96) 100%) !important;
+    border: 2px solid #ff2a85 !important;
+    animation: csAdminNeonPulse 1.7s ease-in-out infinite !important;
+  }
+  .cs-admin-live-bar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .cs-admin-live-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 10px;
+    border-radius: 9999px;
+    font-size: 11px;
+    font-weight: 900;
+    letter-spacing: 0.06em;
+    color: #ffffff;
+    background: linear-gradient(90deg, #ff2a85, #9D00FF);
+    box-shadow: 0 0 14px rgba(255, 42, 133, 0.85);
+  }
+  .cs-admin-live-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 9999px;
+    background: #ffffff;
+    box-shadow: 0 0 8px #ffffff;
+  }
+  .cs-admin-nolink {
+    padding: 3px 9px;
+    border-radius: 9999px;
+    font-size: 10px;
+    font-weight: 900;
+    letter-spacing: 0.05em;
+    color: #fef08a;
+    background: rgba(234, 179, 8, 0.22);
+    border: 1px solid rgba(250, 204, 21, 0.8);
+  }
+  .cs-admin-haslink {
+    padding: 3px 9px;
+    border-radius: 9999px;
+    font-size: 10px;
+    font-weight: 900;
+    color: #6ee7b7;
+    background: rgba(16, 185, 129, 0.2);
+    border: 1px solid rgba(52, 211, 153, 0.7);
+  }
+  #cs-live-only-btn {
+    padding: 6px 14px;
+    border-radius: 9999px;
+    font-size: 12px;
+    font-weight: 900;
+    border: 1.5px solid #ff2a85;
+    color: #ffffff;
+    background: rgba(131, 24, 67, 0.35);
+    box-shadow: 0 0 14px rgba(255, 42, 133, 0.45);
+    cursor: pointer;
+    transition: transform 0.15s ease, filter 0.15s ease;
+  }
+  #cs-live-only-btn.active {
+    background: linear-gradient(90deg, #ff2a85, #9D00FF);
+    box-shadow: 0 0 22px rgba(255, 42, 133, 0.85);
+  }
+  #cs-live-only-btn:hover { transform: scale(1.03); filter: brightness(1.1); }
+</style>
+<script>
+(function () {
+  let liveMap = new Map();
+  let lastFetch = 0;
+  let liveOnly = false;
+  let applying = false;
+
+  function parseMtUtc(mt) {
+    const m = String(mt || "").match(/(\d{2})\/(\d{2})\/(\d{2,4})(?:\s+(\d{2}):(\d{2}))?/);
+    if (!m) return null;
+    const yy = m[3].length === 2 ? 2000 + parseInt(m[3], 10) : parseInt(m[3], 10);
+    return Date.UTC(yy, parseInt(m[2], 10) - 1, parseInt(m[1], 10), parseInt(m[4] || "23", 10), parseInt(m[5] || "59", 10));
+  }
+
+  function isRowLive(r) {
+    if (r.is_live) return true;
+    const ts = parseMtUtc(r.match_time);
+    if (ts === null) return false;
+    const now = Date.now();
+    const sp = String(r.sport || "").toLowerCase();
+    const dur = (sp === "football" || sp === "soccer") ? 130 * 60000 : 185 * 60000;
+    return now >= ts && now < ts + dur;
+  }
+
+  async function refreshLiveMap(force) {
+    if (!force && Date.now() - lastFetch < 6000 && liveMap.size >= 0) return;
+    if (typeof sb === "undefined") return;
+    try {
+      const { data } = await sb.from("us_matches").select("id,is_live,match_time,sport,stream_url");
+      const next = new Map();
+      (data || []).forEach(function (r) {
+        if (isRowLive(r)) next.set(String(r.id), r);
+      });
+      liveMap = next;
+      lastFetch = Date.now();
+    } catch (e) {}
+  }
+
+  function findCardForSaveBtn(btn) {
+    let el = btn.parentElement;
+    while (el && el.parentElement && el.parentElement !== document.body) {
+      const pCount = el.parentElement.querySelectorAll('[onclick*="saveLink("]').length;
+      if (pCount > 1) return el;
+      el = el.parentElement;
+    }
+    return btn.closest("div.rounded-xl, div.rounded-lg, article, section") || btn.parentElement;
+  }
+
+  function ensureLiveFilterBtn(listContainer, liveCount) {
+    let bar = document.getElementById("cs-admin-live-toolbar");
+    if (!bar && listContainer && listContainer.parentElement) {
+      bar = document.createElement("div");
+      bar.id = "cs-admin-live-toolbar";
+      bar.className = "flex items-center justify-between gap-2 mb-3";
+      bar.innerHTML =
+        '<button id="cs-live-only-btn" type="button">⚡ Live Now (0)</button>' +
+        '<span id="cs-live-hint" class="text-xs text-fuchsia-300/80 font-semibold"></span>';
+      listContainer.parentElement.insertBefore(bar, listContainer);
+      document.getElementById("cs-live-only-btn").addEventListener("click", function () {
+        liveOnly = !liveOnly;
+        this.classList.toggle("active", liveOnly);
+        applyNeonLive(false);
+      });
+    }
+    const btn = document.getElementById("cs-live-only-btn");
+    const hint = document.getElementById("cs-live-hint");
+    if (btn) btn.textContent = (liveOnly ? "✅ Showing LIVE Only (" : "⚡ Filter LIVE Only (") + liveCount + ")";
+    if (hint) hint.textContent = liveCount > 0 ? ("🔥 " + liveCount + " live match" + (liveCount > 1 ? "es" : "") + " pinned at top in neon") : "No matches live right now";
+  }
+
+  async function applyNeonLive(forceFetch) {
+    if (applying) return;
+    applying = true;
+    try {
+      await refreshLiveMap(forceFetch);
+      const btns = Array.from(document.querySelectorAll('[onclick*="saveLink("]'));
+      if (!btns.length) return;
+
+      let listContainer = null;
+      const liveCards = [];
+      const seenCards = new Set();
+
+      btns.forEach(function (btn) {
+        const m = String(btn.getAttribute("onclick") || "").match(/saveLink(s*['"]?(d+)['"]?s*)/);
+        if (!m) return;
+        const id = m[1];
+        const card = findCardForSaveBtn(btn);
+        if (!card || seenCards.has(card)) return;
+        seenCards.add(card);
+        if (!listContainer && card.parentElement) listContainer = card.parentElement;
+
+        const row = liveMap.get(id);
+        const existingBar = card.querySelector(".cs-admin-live-bar");
+        if (row) {
+          card.classList.add("cs-admin-live-card");
+          card.style.display = "";
+          const hasLink = Boolean(String(row.stream_url || "").trim());
+          const barHtml =
+            '<span class="cs-admin-live-pill"><span class="cs-admin-live-dot"></span>⚡ LIVE NOW</span>' +
+            (hasLink
+              ? '<span class="cs-admin-haslink">✅ LINK READY</span>'
+              : '<span class="cs-admin-nolink">⚠️ NEEDS STREAM LINK</span>');
+          if (existingBar) {
+            if (existingBar.innerHTML !== barHtml) existingBar.innerHTML = barHtml;
+          } else {
+            const d = document.createElement("div");
+            d.className = "cs-admin-live-bar";
+            d.innerHTML = barHtml;
+            card.insertBefore(d, card.firstChild);
+          }
+          liveCards.push(card);
+        } else {
+          card.classList.remove("cs-admin-live-card");
+          if (existingBar) existingBar.remove();
+          card.style.display = liveOnly ? "none" : "";
+        }
+      });
+
+      if (listContainer && liveCards.length) {
+        for (let i = liveCards.length - 1; i >= 0; i--) {
+          if (listContainer.firstChild !== liveCards[i]) {
+            listContainer.insertBefore(liveCards[i], listContainer.firstChild);
+          }
+        }
+      }
+      ensureLiveFilterBtn(listContainer, liveCards.length);
+    } finally {
+      applying = false;
+    }
+  }
+
+  let deb = null;
+  const scheduleApply = function (force) {
+    clearTimeout(deb);
+    deb = setTimeout(function () { applyNeonLive(force); }, 140);
+  };
+
+  window.addEventListener("DOMContentLoaded", function () {
+    const origSave = window.saveLink;
+    if (typeof origSave === "function") {
+      window.saveLink = async function () {
+        const res = await origSave.apply(this, arguments);
+        scheduleApply(true);
+        return res;
+      };
+    }
+    const obs = new MutationObserver(function () {
+      if (!applying) scheduleApply(false);
+    });
+    obs.observe(document.body, { childList: true, subtree: true });
+    setTimeout(function () { applyNeonLive(true); }, 600);
+    setInterval(function () { applyNeonLive(true); }, 30000);
+  });
+})();
+</script>
+<!-- CS_ADMIN_NEON_LIVE_END -->
 </body>
 </html>

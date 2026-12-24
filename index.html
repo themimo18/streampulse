@@ -497,6 +497,20 @@
     <div class="cs-cat-icon">⚾</div>
     <div class="cs-cat-info"><h3>MLB Streams</h3><p>Click to view all games</p></div>
   </div>
+      <!-- CS_EXTRA_BANNERS_START -->
+      <div class="cs-cat-card" onclick="csPickBannerSport('ncaa')">
+    <div class="cs-cat-icon">⚾</div>
+    <div class="cs-cat-info"><h3>NCAA Streams</h3><p>Click to view all games</p></div>
+  </div>
+      <div class="cs-cat-card" onclick="csPickBannerSport('mls')">
+    <div class="cs-cat-icon">⚾</div>
+    <div class="cs-cat-info"><h3>MLS Streams</h3><p>Click to view all games</p></div>
+  </div>
+      <div class="cs-cat-card" onclick="csPickBannerSport('tennis')">
+    <div class="cs-cat-icon">⚾</div>
+    <div class="cs-cat-info"><h3>Tennis Streams</h3><p>Click to view all games</p></div>
+  </div>
+      <!-- CS_EXTRA_BANNERS_END -->
 </section>
 <script>
 function csJumpToSport(sport) {
@@ -2147,5 +2161,42 @@ window.addEventListener("load", () => setTimeout(csUpdateNeonLiveBanner, 1200));
 
 </script>
 <!-- CS_NEWS_SECTION_END -->
+<!-- CS_BANNER_HELPER_START -->
+<script>
+(function () {
+  const origSetSport = window.setSport;
+  window.setSport = function (sp) {
+    const inp = document.querySelector('input[placeholder*="Search"]');
+    if (inp && inp.dataset.csMlsAuto === "1") {
+      inp.value = "";
+      inp.dataset.csMlsAuto = "";
+    }
+    if (typeof origSetSport === "function") origSetSport(sp);
+  };
+
+  window.csPickBannerSport = function (key) {
+    if (typeof window.switchTab === "function") window.switchTab("schedule");
+    const inp = document.querySelector('input[placeholder*="Search"]');
+    if (key === "mls") {
+      if (typeof origSetSport === "function") origSetSport("football");
+      if (inp) {
+        inp.value = "MLS";
+        inp.dataset.csMlsAuto = "1";
+        inp.dispatchEvent(new Event("input", { bubbles: true }));
+      }
+      if (typeof window.render === "function") window.render();
+    } else {
+      if (inp && inp.dataset.csMlsAuto === "1") {
+        inp.value = "";
+        inp.dataset.csMlsAuto = "";
+      }
+      if (typeof origSetSport === "function") origSetSport(key);
+    }
+    const target = document.getElementById("sport-filters") || document.getElementById("content-list");
+    if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+})();
+</script>
+<!-- CS_BANNER_HELPER_END -->
 </body>
 </html>
