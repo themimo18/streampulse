@@ -998,7 +998,7 @@ const CS_LEAGUE_LOGOS = {
   ufc: "https://a.espncdn.com/i/teamlogos/leagues/500/ufc.png",
   mls: "https://a.espncdn.com/i/teamlogos/leagues/500/mls.png",
   tennis: "data:image/svg+xml;utf8,<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><circle cx=\"32\" cy=\"32\" r=\"28\" fill=\"%23c8ff00\" stroke=\"%239D00FF\" stroke-width=\"4\"/><path d=\"M14 14c12 10 12 26 0 36M50 14c-12 10-12 26 0 36\" fill=\"none\" stroke=\"%23ffffff\" stroke-width=\"3.5\" stroke-linecap=\"round\"/></svg>",
-  boxing: "https://cdn-icons-png.flaticon.com/512/2972/2972185.png",
+  boxing: "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PGNpcmNsZSBjeD0iMzIiIGN5PSIzMiIgcj0iMzAiIGZpbGw9IiMxYjA5MmIiIHN0cm9rZT0iIzlEMDBGRiIgc3Ryb2tlLXdpZHRoPSIzIi8+PHBhdGggZD0iTTIyIDI1YzAtNi41IDQuOC0xMSAxMS41LTExaDYuNWM1LjggMCAxMCA0LjUgMTAgMTAuNXY3YzAgNi41LTQuNSAxMS0xMSAxMWgtMnY1SDIzdi02Yy0zLjgtMi02LjUtNS44LTYuNS0xMC41di0xLjVjMC0yLjggMi4yLTQuNSA1LjUtNC41eiIgZmlsbD0iI2VmNDQ0NCIgc3Ryb2tlPSIjZmZmZmZmIiBzdHJva2Utd2lkdGg9IjIuMiIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjxwYXRoIGQ9Ik0yMiAyNS41YzAgMy41IDIuNSA1LjUgNi41IDUuNWgyLjUiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZmZmZiIgc3Ryb2tlLXdpZHRoPSIyLjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjxyZWN0IHg9IjIzIiB5PSI0My41IiB3aWR0aD0iMTQiIGhlaWdodD0iNi41IiByeD0iMiIgZmlsbD0iI2RjMjYyNiIgc3Ryb2tlPSIjZmZmZmZmIiBzdHJva2Utd2lkdGg9IjIiLz48L3N2Zz4=",
   football: "https://cdn-icons-png.flaticon.com/512/53/53283.png",
   soccer: "https://cdn-icons-png.flaticon.com/512/53/53283.png"
 };
@@ -1214,6 +1214,63 @@ function csGetMatchDay(m) {
   if (diff > 0) return "tomorrow";
   return "today";
 }
+
+/* CS_SORT_LIVE_UPCOMING_START */
+function csGetUtcTs(m) {
+  const mt = String(m.match_time || "").match(/(\d{2})\/(\d{2})\/(\d{2,4})(?:\s+(\d{2}):(\d{2}))?/);
+  if (!mt) return null;
+  const yy = mt[3].length === 2 ? 2000 + parseInt(mt[3], 10) : parseInt(mt[3], 10);
+  return Date.UTC(yy, parseInt(mt[2], 10) - 1, parseInt(mt[1], 10), parseInt(mt[4] || "23", 10), parseInt(mt[5] || "59", 10));
+}
+
+function csMatchSortRank(m) {
+  if (m.is_live) return 0;
+  const ts = csGetUtcTs(m);
+  if (ts === null) return 1;
+  const now = Date.now();
+  const sp = String(m.sport || "").toLowerCase();
+  const durMs = (sp === "football" || sp === "soccer") ? 135 * 60000 : 195 * 60000;
+  if (now >= ts && now < ts + durMs) return 0;
+  if (now < ts) return 1;
+  return 2;
+}
+
+function csSortMatches(a, b) {
+  const ra = csMatchSortRank(a);
+  const rb = csMatchSortRank(b);
+  if (ra !== rb) return ra - rb;
+  const ta = csGetUtcTs(a) ?? csGetSortTs(a);
+  const tb = csGetUtcTs(b) ?? csGetSortTs(b);
+  return ra === 2 ? (tb - ta) : (ta - tb);
+}
+
+function csReorderEndedToBottom() {
+  const list = document.getElementById("content-list");
+  if (!list) return;
+  const cards = Array.from(list.children);
+  if (cards.length < 2) return;
+  const isEnd = el => /\bENDED\b/i.test(el.textContent || "");
+  let seenEnded = false;
+  let needsMove = false;
+  for (const c of cards) {
+    if (isEnd(c)) seenEnded = true;
+    else if (seenEnded) { needsMove = true; break; }
+  }
+  if (!needsMove) return;
+  cards.filter(isEnd).forEach(c => list.appendChild(c));
+}
+
+window.addEventListener("DOMContentLoaded", () => {
+  const list = document.getElementById("content-list");
+  if (!list) return;
+  const obs = new MutationObserver(() => {
+    obs.disconnect();
+    csReorderEndedToBottom();
+    obs.observe(list, { childList: true, subtree: true });
+  });
+  obs.observe(list, { childList: true, subtree: true });
+});
+/* CS_SORT_LIVE_UPCOMING_END */
 
 function csGetSortTs(m) {
   const s = String(m.match_time || "").trim();
