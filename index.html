@@ -37,7 +37,67 @@
     .tab-inactive { background-color: #1e293b; color: #94a3b8; }
     .sport-pill-active { background-color: #a855f7; color: #ffffff; }
     .sport-pill-inactive { background-color: #1e293b; color: #cbd5e1; }
-  </style>
+  
+/* CS_NEON_LIVE_BANNER_CSS */
+#cs-neon-live-banner {
+  display: none;
+  position: relative;
+  overflow: hidden;
+  margin-bottom: 16px;
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, rgba(20, 8, 42, 0.96), rgba(45, 10, 80, 0.92));
+  border: 1.5px solid #9D00FF;
+  box-shadow: 0 0 18px rgba(157, 0, 255, 0.45), inset 0 0 14px rgba(157, 0, 255, 0.25);
+  cursor: pointer;
+  animation: csNeonGlow 2s ease-in-out infinite;
+}
+#cs-neon-live-banner.cs-live-on {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+#cs-neon-live-banner::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(192, 132, 252, 0.18), transparent);
+  transform: translateX(-100%);
+  animation: csNeonSweep 2.8s linear infinite;
+  pointer-events: none;
+}
+.cs-signal-dot {
+  position: relative;
+  width: 11px;
+  height: 11px;
+  border-radius: 9999px;
+  background: #ff2a85;
+  box-shadow: 0 0 10px #ff2a85, 0 0 18px #9D00FF;
+  flex-shrink: 0;
+}
+.cs-signal-dot::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: 9999px;
+  border: 2px solid #ff2a85;
+  animation: csSignalPing 1.3s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+@keyframes csNeonGlow {
+  0%, 100% { box-shadow: 0 0 14px rgba(157, 0, 255, 0.45), 0 0 28px rgba(255, 42, 133, 0.22); border-color: #9D00FF; }
+  50% { box-shadow: 0 0 24px rgba(157, 0, 255, 0.85), 0 0 42px rgba(255, 42, 133, 0.48); border-color: #d946ef; }
+}
+@keyframes csSignalPing {
+  0% { transform: scale(0.8); opacity: 0.95; }
+  100% { transform: scale(2.3); opacity: 0; }
+}
+@keyframes csNeonSweep {
+  100% { transform: translateX(100%); }
+}
+
+</style>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link rel="icon" type="image/svg+xml" href="favicon.svg?v=2" />
   <link rel="apple-touch-icon" href="favicon.svg?v=2" />
@@ -224,6 +284,20 @@ function csJumpToSport(sport) {
     </div>
 
     <!-- Sport Filter Pills -->
+    
+    <div id="cs-neon-live-banner" onclick="csJumpToLive()" role="button" tabindex="0">
+      <div style="display:flex;align-items:center;gap:12px;min-width:0;position:relative;z-index:1;">
+        <span class="cs-signal-dot"></span>
+        <div style="min-width:0;">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span style="font-size:11px;font-weight:800;letter-spacing:0.12em;color:#f0abfc;text-transform:uppercase;">LIVE SIGNAL ACTIVE</span>
+            <span id="cs-neon-live-count" style="font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;background:rgba(255,42,133,0.22);color:#ff7ab6;border:1px solid rgba(255,42,133,0.5);"></span>
+          </div>
+          <div id="cs-neon-live-preview" style="font-size:13px;font-weight:600;color:#ffffff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:560px;margin-top:2px;"></div>
+        </div>
+      </div>
+      <span style="position:relative;z-index:1;font-size:12px;font-weight:800;padding:7px 14px;border-radius:999px;background:linear-gradient(90deg,#9D00FF,#ec4899);color:#fff;box-shadow:0 0 14px rgba(157,0,255,0.65);white-space:nowrap;">WATCH LIVE &rarr;</span>
+    </div>
     <div id="sport-filters" class="flex flex-wrap gap-2 mb-5"></div>
 
     <!-- ADSTERRA NATIVE BANNER SLOT (MIDDLE) -->
@@ -305,7 +379,7 @@ function csJumpToSport(sport) {
     const SPORT_LABELS = {
       all: "All Sports", football: "Football", basketball: "NBA",
       "american-football": "NFL", hockey: "NHL", fight: "UFC / Boxing",
-      baseball: "MLB", "motor-sports": "F1"
+      baseball: "MLB", "motor-sports": "F1", tennis: "Tennis"
     };
 
     async function loadData() {
@@ -317,6 +391,7 @@ function csJumpToSport(sport) {
 const CS_KEEP_MATCH = (m) => {
   const sp = String(m.sport || m.category || "").toLowerCase();
   const lg = String(m.league || m.competition || "").toLowerCase();
+  if (sp === "tennis") return true;
   const tt = String(m.title || m.name || "").toLowerCase();
   if (/saudi|roshn|botola|arab|qatar|uae|egypt/i.test(lg + " " + tt)) return false;
   if (/football|soccer/.test(sp) && !/american/.test(sp)) {
@@ -358,6 +433,7 @@ const CS_KEEP_MATCH = (m) => {
 
     function render() {
   if (typeof csUpdateDayCounts === 'function') csUpdateDayCounts();
+  if (typeof csUpdateNeonLiveBanner === 'function') csUpdateNeonLiveBanner();
       renderSportsPills();
       const q = document.getElementById("search-input").value.toLowerCase();
       const list = document.getElementById("content-list");
@@ -470,6 +546,8 @@ const CS_LEAGUE_LOGOS = {
   nhl: "https://a.espncdn.com/i/teamlogos/leagues/500/nhl.png",
   mlb: "https://a.espncdn.com/i/teamlogos/leagues/500/mlb.png",
   ufc: "https://a.espncdn.com/i/teamlogos/leagues/500/ufc.png",
+  mls: "https://a.espncdn.com/i/teamlogos/leagues/500/mls.png",
+  tennis: "data:image/svg+xml;utf8,<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><circle cx=\"32\" cy=\"32\" r=\"28\" fill=\"%23c8ff00\" stroke=\"%239D00FF\" stroke-width=\"4\"/><path d=\"M14 14c12 10 12 26 0 36M50 14c-12 10-12 26 0 36\" fill=\"none\" stroke=\"%23ffffff\" stroke-width=\"3.5\" stroke-linecap=\"round\"/></svg>",
   boxing: "https://cdn-icons-png.flaticon.com/512/2972/2972185.png",
   football: "https://cdn-icons-png.flaticon.com/512/53/53283.png",
   soccer: "https://cdn-icons-png.flaticon.com/512/53/53283.png"
@@ -620,7 +698,8 @@ function csNormTeamKey(s) {
     "https://site.api.espn.com/apis/site/v2/sports/soccer/eng.1/teams?limit=50",
     "https://site.api.espn.com/apis/site/v2/sports/soccer/esp.1/teams?limit=50",
     "https://site.api.espn.com/apis/site/v2/sports/soccer/uefa.champions/teams?limit=100",
-    "https://site.api.espn.com/apis/site/v2/sports/baseball/mlb/teams?limit=50"
+    "https://site.api.espn.com/apis/site/v2/sports/baseball/mlb/teams?limit=50",
+    "https://site.api.espn.com/apis/site/v2/sports/soccer/usa.1/teams?limit=50"
   ];
   await Promise.all(urls.map(async u => {
     try {
@@ -1233,5 +1312,38 @@ window.addEventListener("DOMContentLoaded", () => {
 })();
 </script>
 <!-- /CS_SEO_LINKS -->
+
+<script>
+function csUpdateNeonLiveBanner() {
+  const banner = document.getElementById("cs-neon-live-banner");
+  if (!banner || typeof MATCHES === "undefined") return;
+  const liveList = (MATCHES || []).filter(m => m && m.is_live);
+  if (!liveList.length) {
+    banner.classList.remove("cs-live-on");
+    return;
+  }
+  const countEl = document.getElementById("cs-neon-live-count");
+  const prevEl = document.getElementById("cs-neon-live-preview");
+  if (countEl) countEl.textContent = liveList.length + (liveList.length === 1 ? " MATCH LIVE" : " MATCHES LIVE");
+  if (prevEl) {
+    const first = liveList[0];
+    const extra = liveList.length > 1 ? "  •  +" + (liveList.length - 1) + " more live now" : "";
+    prevEl.textContent = (first.league ? "[" + first.league + "] " : "") + (first.title || "Live Match") + extra;
+  }
+  banner.classList.add("cs-live-on");
+}
+function csJumpToLive() {
+  try {
+    const inp = document.getElementById("search-input");
+    if (inp) inp.value = "";
+    if (typeof setTab === "function") setTab("schedule");
+    if (typeof setSport === "function") setSport("all");
+    const target = document.getElementById("content-list") || document.getElementById("sport-filters");
+    if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
+  } catch (e) {}
+}
+window.addEventListener("load", () => setTimeout(csUpdateNeonLiveBanner, 1200));
+</script>
+
 </body>
 </html>
