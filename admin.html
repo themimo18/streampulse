@@ -764,7 +764,7 @@
     startClock();
     loadTeamLogos();
     loadAll();
-    setInterval(() => loadAll(), 5 * 60 * 1000);
+    setInterval(() => { if (!document.activeElement || document.activeElement.tagName !== "INPUT") loadAll(); }, 5 * 60 * 1000);
   </script>
 <!-- CS_ADMIN_NEON_LIVE_START -->
 <style>
@@ -997,7 +997,8 @@
         }
       });
 
-      if (listContainer && liveCards.length) {
+      const userTyping = document.activeElement && document.activeElement.tagName === "INPUT" && listContainer && listContainer.contains(document.activeElement);
+      if (listContainer && liveCards.length && !userTyping) {
         for (let i = liveCards.length - 1; i >= 0; i--) {
           if (listContainer.firstChild !== liveCards[i]) {
             listContainer.insertBefore(liveCards[i], listContainer.firstChild);
@@ -1042,5 +1043,338 @@
 })();
 </script>
 <!-- CS_ADMIN_NEON_LIVE_END -->
+<!-- CS_MULTI_SERVER_ADMIN_START -->
+<style>
+  .cs-clear-btn {
+    padding: 0 11px;
+    border-radius: 0.5rem;
+    font-size: 12px;
+    font-weight: 800;
+    color: #fda4af;
+    background: rgba(225, 29, 72, 0.16);
+    border: 1px solid rgba(244, 63, 94, 0.45);
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.15s ease;
+  }
+  .cs-clear-btn:hover { background: rgba(225, 29, 72, 0.35); color: #ffffff; }
+  .cs-extra-toggle {
+    padding: 0 11px;
+    border-radius: 0.5rem;
+    font-size: 12px;
+    font-weight: 800;
+    color: #d8b4fe;
+    background: rgba(157, 0, 255, 0.16);
+    border: 1px solid rgba(168, 85, 247, 0.45);
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.15s ease;
+  }
+  .cs-extra-toggle:hover { background: rgba(157, 0, 255, 0.34); color: #ffffff; }
+  .cs-extra-toggle.has-extra {
+    background: linear-gradient(90deg, rgba(157, 0, 255, 0.45), rgba(236, 72, 153, 0.42));
+    border-color: #d946ef;
+    color: #ffffff;
+  }
+  .cs-extra-drawer {
+    margin-top: 10px;
+    padding: 10px 12px;
+    border-radius: 0.75rem;
+    background: rgba(15, 23, 42, 0.9);
+    border: 1px solid rgba(157, 0, 255, 0.35);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .cs-extra-drawer.hidden { display: none; }
+</style>
+<script>
+(function () {
+  function csParseExtra(val) {
+    return String(val || "")
+      .split(/[\r\n|]+/)
+      .map(function (s) { return s.trim(); })
+      .filter(Boolean);
+  }
+
+  function csFindRow(id) {
+    return (window.ADMIN_ALL_ROWS || []).find(function (r) { return String(r.id) === String(id); }) || null;
+  }
+
+  function csGetExtraUrlsFromUiOrRow(id) {
+    const drawer = document.getElementById("cs-extra-drawer-" + id);
+    if (drawer && drawer.dataset.mounted === "1") {
+      return Array.from(drawer.querySelectorAll(".cs-extra-url-input"))
+        .map(function (inp) { return inp.value.trim(); })
+        .filter(Boolean);
+    }
+    const row = csFindRow(id);
+    return row ? csParseExtra(row.server2_url) : [];
+  }
+
+  function csUpdateCardStatus(id, streamUrl, extraUrls) {
+    const row = csFindRow(id);
+    if (row) {
+      row.stream_url = streamUrl;
+      row.server2_url = extraUrls.join("\n");
+    }
+    const toggleBtn = document.getElementById("cs-extra-btn-" + id);
+    if (toggleBtn) {
+      if (extraUrls.length > 0) {
+        toggleBtn.textContent = "⚡ +" + extraUrls.length + " Server" + (extraUrls.length > 1 ? "s" : "");
+        toggleBtn.classList.add("has-extra");
+      } else {
+        toggleBtn.textContent = "+ Server";
+        toggleBtn.classList.remove("has-extra");
+      }
+    }
+    const inp = document.getElementById("url-" + id);
+    const card = inp ? inp.closest("div.rounded-xl, div.rounded-lg, div.border") : null;
+    if (card) {
+      const hasAny = Boolean(streamUrl || extraUrls.length);
+      card.querySelectorAll("span").forEach(function (sp) {
+        const t = sp.textContent.trim();
+        if (t === "No link yet" || t.startsWith("✅ Linked") || t.startsWith("Link saved")) {
+          if (hasAny) {
+            const total = (streamUrl ? 1 : 0) + extraUrls.length;
+            sp.textContent = "✅ Linked (" + total + " server" + (total > 1 ? "s" : "") + ")";
+            sp.className = "text-emerald-400 font-bold";
+          } else {
+            sp.textContent = "No link yet";
+            sp.className = "text-amber-400";
+          }
+        }
+      });
+    }
+  }
+
+  function csRenderExtraRows(id, urls) {
+    const drawer = document.getElementById("cs-extra-drawer-" + id);
+    if (!drawer) return;
+    drawer.dataset.mounted = "1";
+    const listEl = drawer.querySelector(".cs-extra-list");
+    if (!listEl) return;
+    const rows = urls.length ? urls : [""];
+    listEl.innerHTML = "";
+    rows.forEach(function (u, idx) {
+      const r = document.createElement("div");
+      r.className = "flex items-center gap-2";
+      r.innerHTML =
+        '<span class="text-[11px] font-extrabold text-fuchsia-300 w-16 shrink-0">Server ' + (idx + 2) + '</span>' +
+        '<input type="text" class="cs-extra-url-input flex-1 px-3 py-2 rounded-lg bg-slate-800 border border-slate-700 text-xs text-white focus:outline-none focus:border-fuchsia-500" placeholder="Paste Server ' + (idx + 2) + ' Embed URL (https://...)" />' +
+        '<button type="button" title="Remove this server" class="cs-clear-btn py-2">✕</button>';
+      const inp = r.querySelector("input");
+      inp.value = u;
+      inp.addEventListener("keydown", function (e) {
+        if (e.key === "Enter") { e.preventDefault(); window.saveLink(id); }
+      });
+      r.querySelector("button").addEventListener("click", function () {
+        const cur = Array.from(listEl.querySelectorAll(".cs-extra-url-input")).map(function (x) { return x.value.trim(); });
+        cur.splice(idx, 1);
+        const remaining = cur.filter(Boolean);
+        csRenderExtraRows(id, remaining);
+        window.saveLink(id, { silentEmpty: true });
+      });
+      listEl.appendChild(r);
+    });
+  }
+
+  window.toggleExtraServers = function (id) {
+    const drawer = document.getElementById("cs-extra-drawer-" + id);
+    if (!drawer) return;
+    const willOpen = drawer.classList.contains("hidden");
+    drawer.classList.toggle("hidden");
+    if (willOpen && drawer.dataset.mounted !== "1") {
+      const row = csFindRow(id);
+      csRenderExtraRows(id, row ? csParseExtra(row.server2_url) : []);
+    }
+    if (willOpen) {
+      const firstEmpty = Array.from(drawer.querySelectorAll(".cs-extra-url-input")).find(function (x) { return !x.value.trim(); });
+      if (firstEmpty) firstEmpty.focus();
+    }
+  };
+
+  window.addExtraServerRow = function (id) {
+    const drawer = document.getElementById("cs-extra-drawer-" + id);
+    if (!drawer) return;
+    drawer.classList.remove("hidden");
+    const listEl = drawer.querySelector(".cs-extra-list");
+    const cur = drawer.dataset.mounted === "1"
+      ? Array.from(listEl.querySelectorAll(".cs-extra-url-input")).map(function (x) { return x.value.trim(); })
+      : csGetExtraUrlsFromUiOrRow(id);
+    cur.push("");
+    csRenderExtraRows(id, cur);
+    const inputs = listEl.querySelectorAll(".cs-extra-url-input");
+    if (inputs.length) inputs[inputs.length - 1].focus();
+  };
+
+  window.saveLink = async function (id, opts) {
+    const inp = document.getElementById("url-" + id);
+    if (!inp) return;
+    const url = inp.value.trim();
+    const extraUrls = csGetExtraUrlsFromUiOrRow(id);
+    const server2_url = extraUrls.join("\n");
+    const saveBtn = inp.parentElement ? inp.parentElement.querySelector('button[onclick*="saveLink("]') : null;
+    const origText = saveBtn ? saveBtn.textContent : "Save Link";
+    if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = "Saving..."; }
+
+    try {
+      const { error } = await sb.from("us_matches").update({ stream_url: url, server2_url: server2_url }).eq("id", id);
+      if (error) {
+        alert("Failed to save link: " + error.message);
+        if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = origText; }
+        return;
+      }
+      csUpdateCardStatus(id, url, extraUrls);
+      const total = (url ? 1 : 0) + extraUrls.length;
+      if (typeof setStatus === "function") {
+        setStatus(total > 0
+          ? ("✅ Saved " + total + " stream server" + (total > 1 ? "s" : "") + "! Live immediately on site.")
+          : "🗑️ Stream link removed from site.");
+      }
+      if (saveBtn) {
+        saveBtn.textContent = total > 0 ? "✅ Saved!" : "✅ Cleared!";
+        setTimeout(function () { saveBtn.disabled = false; saveBtn.textContent = origText; }, 1100);
+      }
+    } catch (e) {
+      alert("Error saving link: " + e.message);
+      if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = origText; }
+    }
+  };
+
+  window.clearLink = async function (id) {
+    const inp = document.getElementById("url-" + id);
+    if (!inp) return;
+    const clearBtn = document.getElementById("cs-clear-btn-" + id);
+    const origText = clearBtn ? clearBtn.textContent : "✕ Clear";
+    if (clearBtn) { clearBtn.disabled = true; clearBtn.textContent = "..."; }
+
+    const extraUrls = csGetExtraUrlsFromUiOrRow(id);
+    try {
+      const { error } = await sb.from("us_matches").update({ stream_url: "" }).eq("id", id);
+      if (error) {
+        alert("Failed to clear link: " + error.message);
+        if (clearBtn) { clearBtn.disabled = false; clearBtn.textContent = origText; }
+        return;
+      }
+      inp.value = "";
+      csUpdateCardStatus(id, "", extraUrls);
+      if (typeof setStatus === "function") setStatus("🗑️ Server 1 link cleared instantly.");
+      if (clearBtn) {
+        clearBtn.textContent = "✓";
+        setTimeout(function () { clearBtn.disabled = false; clearBtn.textContent = origText; }, 900);
+      }
+    } catch (e) {
+      alert("Error clearing link: " + e.message);
+      if (clearBtn) { clearBtn.disabled = false; clearBtn.textContent = origText; }
+    }
+  };
+
+  window.clearAllLinks = async function (id) {
+    const inp = document.getElementById("url-" + id);
+    try {
+      const { error } = await sb.from("us_matches").update({ stream_url: "", server2_url: "" }).eq("id", id);
+      if (error) return alert("Failed to clear all links: " + error.message);
+      if (inp) inp.value = "";
+      const drawer = document.getElementById("cs-extra-drawer-" + id);
+      if (drawer) {
+        csRenderExtraRows(id, []);
+        drawer.classList.add("hidden");
+      }
+      csUpdateCardStatus(id, "", []);
+      if (typeof setStatus === "function") setStatus("🗑️ Cleared ALL stream servers for this match.");
+    } catch (e) {
+      alert("Error clearing all links: " + e.message);
+    }
+  };
+
+  function csEnhanceCards() {
+    document.querySelectorAll('input[id^="url-"]').forEach(function (inp) {
+      const id = inp.id.replace("url-", "");
+      if (!id || inp.dataset.csEnhanced === "1") return;
+      inp.dataset.csEnhanced = "1";
+
+      inp.addEventListener("keydown", function (e) {
+        if (e.key === "Enter") { e.preventDefault(); window.saveLink(id); }
+      });
+
+      const rowWrap = inp.parentElement;
+      if (!rowWrap) return;
+
+      const row = csFindRow(id);
+      const extraUrls = row ? csParseExtra(row.server2_url) : [];
+
+      const clearBtn = document.createElement("button");
+      clearBtn.id = "cs-clear-btn-" + id;
+      clearBtn.type = "button";
+      clearBtn.className = "cs-clear-btn";
+      clearBtn.title = "Clear Server 1 link instantly";
+      clearBtn.textContent = "✕ Clear";
+      clearBtn.onclick = function () { window.clearLink(id); };
+
+      const extraBtn = document.createElement("button");
+      extraBtn.id = "cs-extra-btn-" + id;
+      extraBtn.type = "button";
+      extraBtn.className = "cs-extra-toggle" + (extraUrls.length ? " has-extra" : "");
+      extraBtn.title = "Add optional Server 2, Server 3, Server 4 links";
+      extraBtn.textContent = extraUrls.length ? ("⚡ +" + extraUrls.length + " Server" + (extraUrls.length > 1 ? "s" : "")) : "+ Server";
+      extraBtn.onclick = function () { window.toggleExtraServers(id); };
+
+      const saveBtn = rowWrap.querySelector('button[onclick*="saveLink("]');
+      if (saveBtn) {
+        rowWrap.insertBefore(clearBtn, saveBtn);
+        rowWrap.insertBefore(extraBtn, saveBtn);
+      } else {
+        rowWrap.appendChild(clearBtn);
+        rowWrap.appendChild(extraBtn);
+      }
+
+      const drawer = document.createElement("div");
+      drawer.id = "cs-extra-drawer-" + id;
+      drawer.className = "cs-extra-drawer hidden";
+      drawer.innerHTML =
+        '<div class="flex items-center justify-between gap-2">' +
+          '<span class="text-[11px] font-extrabold text-fuchsia-300 uppercase tracking-wider">⚡ Optional Backup Servers (Server 2, 3, 4...)</span>' +
+          '<div class="flex items-center gap-2">' +
+            '<button type="button" onclick="addExtraServerRow(' + id + ')" class="px-2.5 py-1 rounded-md bg-purple-600/30 hover:bg-purple-600/60 border border-purple-500/50 text-[11px] font-bold text-fuchsia-200">+ Add Server</button>' +
+            '<button type="button" onclick="clearAllLinks(' + id + ')" class="px-2.5 py-1 rounded-md bg-red-600/20 hover:bg-red-600/40 border border-red-500/40 text-[11px] font-bold text-red-300">🗑️ Clear All</button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="cs-extra-list flex flex-col gap-2"></div>' +
+        '<div class="flex justify-end">' +
+          '<button type="button" onclick="saveLink(' + id + ')" class="px-4 py-1.5 rounded-lg bg-gradient-to-r from-[#9D00FF] to-pink-600 hover:opacity-90 text-xs font-bold text-white">💾 Save All Servers</button>' +
+        '</div>';
+
+      rowWrap.parentElement.insertBefore(drawer, rowWrap.nextSibling);
+    });
+  }
+
+  let enhDeb = null;
+  function scheduleEnhance() {
+    clearTimeout(enhDeb);
+    enhDeb = setTimeout(csEnhanceCards, 80);
+  }
+
+  function init() {
+    if (typeof window.renderAdminMatches === "function" && !window.renderAdminMatches.__csWrapped) {
+      const origRender = window.renderAdminMatches;
+      window.renderAdminMatches = function () {
+        const res = origRender.apply(this, arguments);
+        csEnhanceCards();
+        return res;
+      };
+      window.renderAdminMatches.__csWrapped = true;
+    }
+    const obs = new MutationObserver(scheduleEnhance);
+    obs.observe(document.body, { childList: true, subtree: true });
+    setTimeout(csEnhanceCards, 300);
+    setTimeout(csEnhanceCards, 1200);
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
+  else init();
+})();
+</script>
+<!-- CS_MULTI_SERVER_ADMIN_END -->
 </body>
 </html>

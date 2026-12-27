@@ -111,6 +111,7 @@
 
     let currentMatch = null;
     let activeStreamUrl = "";
+    let activeServerIdx = 0;
     let cdTimer = null;
 
     function escH(s) {
@@ -138,6 +139,7 @@
 
     function setIframe(url, btnIdx) {
       activeStreamUrl = url;
+      activeServerIdx = btnIdx || 0;
       document.querySelectorAll(".srv-btn").forEach(function (b, i) {
         if (i === btnIdx) b.classList.add("srv-active");
         else b.classList.remove("srv-active");
@@ -188,9 +190,16 @@
         st.textContent = "UPCOMING";
       }
 
-      const servers = [];
-      if (m.stream_url && String(m.stream_url).trim()) servers.push({ label: "⚡ Server 1 HD", url: String(m.stream_url).trim() });
-      if (m.server2_url && String(m.server2_url).trim()) servers.push({ label: "⚡ Server 2 HD", url: String(m.server2_url).trim() });
+      const rawUrls = [];
+      if (m.stream_url && String(m.stream_url).trim()) rawUrls.push(String(m.stream_url).trim());
+      if (m.server2_url && String(m.server2_url).trim()) {
+        String(m.server2_url).split(/[\r\n|]+/).map(function (u) { return u.trim(); }).filter(Boolean).forEach(function (u) {
+          if (rawUrls.indexOf(u) === -1) rawUrls.push(u);
+        });
+      }
+      const servers = rawUrls.map(function (u, i) {
+        return { label: "⚡ Server " + (i + 1) + " HD", url: u };
+      });
 
       const btnWrap = document.getElementById("server-buttons");
       if (servers.length) {
@@ -265,7 +274,7 @@
     }
 
     function reloadStream() {
-      if (activeStreamUrl) setIframe(activeStreamUrl, 0);
+      if (activeStreamUrl) setIframe(activeStreamUrl, activeServerIdx);
       else loadMatch();
     }
 
